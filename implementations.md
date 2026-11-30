@@ -1,8 +1,7 @@
 # MediScript AI — Implementation Plan & Team Ownership
 
-**Event:** Wispr × Scaler Hackathon  
 **Team Size:** 3 Teammates  
-**Primary Demo Goal:** End-to-end closed-loop demonstration from **Wispr Flow doctor dictation** → **Doctor review & approval** → **Patient QR / multilingual audio / PDF** → **Voice teach-back mismatch** → **Doctor clarification resolution**.
+**Primary Demo Goal:** End-to-end closed-loop demonstration from **Doctor voice dictation** → **Doctor review & approval** → **Patient QR / multilingual audio / PDF** → **Voice teach-back mismatch** → **Doctor clarification resolution**.
 
 **Pinned implementation choices:** [Implementation Decisions](Implementation-Decisions.md) defines the Prisma/Auth.js/OpenAI/PDF/local-storage stack, `.env.example`, shared Zod schema contents, and `rx_demo_01` fixture. Treat it as the shared contract for all three teammates.
 
@@ -13,7 +12,7 @@
 ### Teammate 1 — AI Pipeline + Patient Comprehension Verification
 - **Responsibilities:**
   - Voice-to-text (STT) adapter for doctor audio fallback (`POST /api/consultations/transcribe`) and patient teach-back answers.
-  - Convert consultation transcripts (from Wispr Flow or STT) into structured prescription JSON + `uncertainFields[]` (`POST /api/prescriptions/draft` extraction service).
+  - Convert consultation transcripts (from voice dictation or STT) into structured prescription JSON + `uncertainFields[]` (`POST /api/prescriptions/draft` extraction service).
   - Plain-language simplification & multilingual translation (`en`, `hi`, `kn`) + TTS audio generation adapter.
   - Build the **teach-back evaluator** (`POST /api/patient/:token/teach-back`): transcribe patient voice/text and compare against approved `dose`, `frequency`, `duration`, `timing`, and `precautions`.
   - Return safe clarification flags (`understood`, `needs_clarification`, `unable_to_assess`)—**never** AI-made medical corrections.
@@ -30,7 +29,7 @@
   - PostgreSQL database setup, migrations, seed data, and shared TypeScript/Zod schemas (`PrescriptionContent`, `UncertainField`, `PatientPrescriptionView`, `TeachBackResult`).
   - Clinician authentication (`POST /api/auth/login`, session/JWT guard).
   - Doctor dashboard (`/doctor`, `GET /api/prescriptions`) showing recent drafts, approved prescriptions, and open clarification count.
-  - Consultation recording & **Wispr Flow** transcript screen (`/doctor/consultations/new`) with sample consultation loader and audio fallback trigger.
+  - Consultation recording & voice dictation transcript screen (`/doctor/consultations/new`) with sample consultation loader and audio fallback trigger.
   - Prescription editor, field-level validation, and amber uncertainty display (`/doctor/prescriptions/[id]`).
   - Approval workflow & state machine: `draft → needs_review (reviewed) → approved → shared → clarification_open → resolved` (`POST /api/prescriptions/draft`, `GET/PATCH /api/prescriptions/:id`, `POST /api/prescriptions/:id/approve`, `POST/DELETE /api/prescriptions/:id/share`, `audit_events`).
 - **Owned Code / Modules:**
@@ -72,7 +71,7 @@
    - Teammate 2 creates DB schema, shared Zod types, and `rx_demo_01` approved fixture.
    - Teammate 1 & 3 build against the shared types and fixture immediately in parallel.
 2. **Phase 2 — Core Vertical Slices (Hour 2–8):**
-   - **Teammate 2:** Doctor login, dashboard, Wispr Flow consultation input, editor, and `approve` / `share` gate.
+   - **Teammate 2:** Doctor login, dashboard, voice dictation consultation input, editor, and `approve` / `share` gate.
    - **Teammate 1:** Extraction adapter, mock & live LLM/STT, teach-back evaluator, and `/doctor/clarifications`.
    - **Teammate 3:** `/p/[token]` EN/HI/KN cards, audio player, PDF & QR generation, and teach-back recorder UI.
 3. **Phase 3 — Integration & Wiring (Hour 8–12):**
@@ -98,11 +97,11 @@ These are explicit handoffs, not permanent demo implementations. Mock mode and t
 
 ---
 
-## 4. Wispr Flow Demo Setup
+## 4. Voice Dictation Demo Setup
 
-1. Ensure **Wispr Flow** is installed and active on the demo laptop with microphone permissions granted.
+1. Ensure microphone permissions are granted on the demo laptop.
 2. Open `/doctor/consultations/new` and place cursor in the **Consultation Transcript** textarea.
-3. Trigger Wispr Flow hotkey and dictate a realistic Indian outpatient consultation, e.g.:
+3. Dictate a realistic Indian outpatient consultation using voice dictation (or record/upload audio), e.g.:
    > *"Patient Ramesh, 64 years old, prefers Kannada. Prescribe Paracetamol 500 mg, one tablet twice daily after food for 3 days. Also prescribe Cetirizine 10 mg, one tablet at night for 5 days. Precautions: avoid alcohol and driving after Cetirizine. Follow up after 3 days."*
 4. Click **Extract Prescription Draft** to show instant structured parsing.
 5. *(Backup)* Keep a 1-click **"Load Sample Consultation"** button and `AI_PROVIDER_MODE=mock` ready in case of noisy stage audio or Wi-Fi drops.
@@ -125,7 +124,7 @@ These are explicit handoffs, not permanent demo implementations. Mock mode and t
 ## 6. Hackathon Demo Script (3 Minutes)
 
 1. **Hook (0:00–0:25):** Frame the India healthcare comprehension gap—prescriptions are written in English jargon, patients leave unsure, and existing scribes stop at documentation.
-2. **Wispr Flow Dictation (0:25–1:00):** Dictate a consultation live with **Wispr Flow**; show structured extraction with an intentional amber warning (e.g., missing duration) that the doctor fixes and **Approves**.
+2. **Voice Dictation (0:25–1:00):** Dictate a consultation live using voice; show structured extraction with an intentional amber warning (e.g., missing duration) that the doctor fixes and **Approves**.
 3. **Patient Multilingual Experience (1:00–1:45):** Scan the generated QR code on a phone; switch to **Kannada (ಕನ್ನಡ)** / **Hindi (हिन्दी)**; play the audio prescription and show the downloadable PDF.
 4. **Closed-Loop Teach-Back (1:45–2:30):** Patient records a deliberately wrong frequency (*"once a day"* instead of *"twice a day"*). Show the supportive patient message (no AI dosage edits) and switch to the doctor's **Clarification Queue** where the mismatch is flagged and resolved.
 5. **Closing (2:30–3:00):** Reiterate safety guardrails (doctor-approved source of truth, zero autonomous prescribing) and tagline: **"MediScript AI — Beyond prescriptions. Towards understanding."**

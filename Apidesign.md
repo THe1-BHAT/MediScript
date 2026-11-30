@@ -37,7 +37,7 @@ Common codes: `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR`, `INV
 - `GET /api/prescriptions`: Lists the authenticated doctor's prescriptions (`?status=all|draft|needs_review|approved|shared|clarification_open|resolved`) with patient display name, status, open clarification count, and `updatedAt` for the Doctor Dashboard.
 
 ### 3.1 `POST /api/consultations/transcribe`
-Fallback endpoint when a doctor records or uploads audio instead of dictating directly with Wispr Flow.
+Fallback endpoint when a doctor records or uploads audio instead of using live voice dictation.
 
 - **Request (`multipart/form-data`):**
   - `audio`: audio file (`webm`, `wav`, `mp3`, `m4a`)
@@ -53,13 +53,13 @@ Fallback endpoint when a doctor records or uploads audio instead of dictating di
 ```
 
 ### 3.2 `POST /api/prescriptions/draft`
-Creates a consultation (if not already created via audio upload) and extracts a structured **draft** prescription from a Wispr Flow or STT transcript.
+Creates a consultation (if not already created via audio upload) and extracts a structured **draft** prescription from a voice dictation or STT transcript.
 
 - **Request:**
 ```json
 {
   "consultationId": "con_8f2a1",
-  "inputMode": "wispr_flow",
+  "inputMode": "voice_dictation",
   "patient": {
     "displayName": "Ramesh K.",
     "age": 64,
