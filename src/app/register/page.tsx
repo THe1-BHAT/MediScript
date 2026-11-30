@@ -18,38 +18,44 @@ export default function RegisterPage() {
     digitalSignature: "",
   });
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
+    setNotice("");
 
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, email: form.email.trim().toLowerCase() }),
+      });
 
-    const data = await res.json();
-    if (!res.ok) {
-      setBusy(false);
-      setError(data.error?.message || "Registration failed.");
-      return;
-    }
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error?.message || "Registration failed. Check the form and try again.");
+        return;
+      }
 
-    const signInResult = await signIn("credentials", {
-      email: form.email,
-      password: form.password,
-      redirect: false,
-      redirectTo: "/doctor",
-    });
+      const signInResult = await signIn("credentials", {
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+        redirect: false,
+        redirectTo: "/doctor",
+      });
 
-    setBusy(false);
-    if (signInResult?.error) {
-      window.location.assign("/login");
-    } else {
+      if (signInResult?.error) {
+        setNotice("Your account was created, but automatic sign-in failed. Try signing in with the same email and password. If it still fails, this site may be using different databases for registration and login; check DATABASE_URL in Render.");
+        return;
+      }
       window.location.assign("/doctor");
+    } catch {
+      setError("Could not reach the registration service. Check your connection and try again. If the issue continues, check the Render service logs.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -192,7 +198,8 @@ export default function RegisterPage() {
             />
           </label>
 
-          {error && <p className="error">{error}</p>}
+          {error && <p className="error" role="alert">{error}</p>}
+          {notice && <p className="notice" role="status">{notice}</p>}
 
           <button className="primary w-full" disabled={busy}>
             {busy ? "Creating Account…" : "Register & Save Template →"}

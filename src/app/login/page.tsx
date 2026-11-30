@@ -15,24 +15,27 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-      redirectTo: "/doctor",
-    });
-    setBusy(false);
-    if (result?.error) {
-      setError("Email or password was not recognized.");
-    } else {
+    try {
+      const result = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password,
+        redirect: false,
+        redirectTo: "/doctor",
+      });
+      if (result?.error) {
+        setError(
+          result.error === "CredentialsSignin"
+            ? "Email or password was not recognized. If you just registered, confirm you registered on this same site. On Render, registration and login must use the same DATABASE_URL; a local account is separate from the hosted database."
+            : "Sign-in could not complete. Check that this deployment has a working database and AUTH_SECRET, then try again."
+        );
+        return;
+      }
       window.location.assign("/doctor");
+    } catch {
+      setError("Could not reach the sign-in service. Check your connection and try again. If the issue continues, check the Render service logs.");
+    } finally {
+      setBusy(false);
     }
-  }
-
-  function fillDemoCredentials() {
-    setEmail("doctor@mediscript.local");
-    setPassword("Demo-MediScript-2026!");
-    setError("");
   }
 
   return (
@@ -77,8 +80,10 @@ export default function LoginPage() {
             <input
               name="email"
               type="email"
-              autoComplete="username"
-              placeholder="doctor@mediscript.local"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="doctor@clinic.org"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -107,26 +112,15 @@ export default function LoginPage() {
             </div>
           </label>
 
-          {error && <p className="error">{error}</p>}
+          {error && <p className="error" role="alert">{error}</p>}
 
           <button className="primary w-full" disabled={busy}>
             {busy ? "Signing in…" : "Sign In to Doctor Workspace →"}
           </button>
 
-          <div className="glass-subtle flex items-center justify-between gap-3 rounded-xl p-3 text-xs text-[#5C4D42]">
-            <div>
-              <span className="font-semibold text-[#2C221E] block">
-                Demo Clinician Account
-              </span>
-              <code className="text-[#9C6644]">doctor@mediscript.local</code>
-            </div>
-            <button
-              type="button"
-              onClick={fillDemoCredentials}
-              className="shrink-0 rounded-lg bg-white/85 px-3 py-1.5 text-xs font-semibold text-[#7F5539] ring-1 ring-[#B08968]/30 transition hover:bg-white"
-            >
-              Auto-fill
-            </button>
+          <div className="glass-subtle rounded-xl p-3 text-xs leading-relaxed text-[#5C4D42]">
+            <span className="font-semibold text-[#2C221E]">First time here?</span>{" "}
+            Create an account with <Link href="/register" className="font-semibold text-[#9C6644]">doctor registration</Link>. The demo login works only if demo data was seeded into this deployment’s database.
           </div>
 
           <p className="text-center text-sm text-[#5C4D42]">
