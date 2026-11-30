@@ -1,6 +1,6 @@
 # MediScript AI — Architecture
 
-**Stack Target:** Next.js (App Router, TypeScript) · Node/Next API Routes · PostgreSQL · Object Storage (S3/Supabase/Local) · Modular AI Adapters
+**Stack:** Next.js App Router (TypeScript, Node runtime) · PostgreSQL 15+ / Prisma · Auth.js · Local private file storage · Modular AI adapters. See [Implementation Decisions](Implementation-Decisions.md) for pinned versions, providers, env keys, schemas, and fixture.
 
 ---
 
@@ -50,14 +50,14 @@
 ### 2.2 API & Domain Layer
 - Enforces the prescription **state machine** so invalid transitions (e.g., sharing a `draft`) are rejected at the API boundary.
 - Produces **patient-safe projections**—stripping `clinicianNotes`, raw LLM extraction metadata, and unapproved drafts before returning any patient payload.
-- Generates **PDF prescriptions** (server-side HTML/React-PDF/PDFKit) and **QR payloads** pointing to `/p/<raw_token>`.
+- Generates **PDF prescriptions** server-side with `@react-pdf/renderer` and **QR payloads** with `qrcode`, pointing to `/p/<raw_token>`.
 
 ### 2.3 Database (PostgreSQL)
 - Stores relational entities (`users`, `patients`, `consultations`, `prescriptions`, `prescription_versions`, `share_links`, `artifacts`, `teach_back_sessions`, `clarification_flags`, `audit_events`).
 - `prescription_versions` are append-only once approved.
 
 ### 2.4 Object Storage
-- Stores private binary files outside PostgreSQL: consultation audio, patient teach-back audio, generated PDFs, and pre-generated TTS audio clips.
+- Stores private binary files in the local `./storage` directory for the MVP: consultation audio, patient teach-back audio, generated PDFs, and pre-generated TTS audio clips. Persist opaque keys in PostgreSQL and serve through authenticated API routes; never expose the directory publicly.
 - Accessed only via short-lived signed URLs or authenticated API streaming; raw bucket URLs are never exposed.
 
 ### 2.5 AI Adapter Layer (`AI_PROVIDER_MODE=live|mock`)
@@ -65,11 +65,11 @@ Every AI capability sits behind a typed TypeScript interface so live providers c
 
 | Adapter | Responsibility | Live Provider Options | Mock Behavior |
 |---|---|---|---|
-| **STT Adapter** | Audio → transcript + word/segment confidence (consultation & teach-back audio) | OpenAI Whisper / Sarvam AI / Google STT | Returns pre-seeded consultation or teach-back transcripts |
-| **Extraction Adapter** | Consultation transcript → structured `PrescriptionContent` + field-level `uncertainFields[]` | OpenAI / Gemini structured JSON output | Deterministic regex/fixture parser with deliberate missing-field test cases |
-| **Simplification & Translation Adapter** | Approved `PrescriptionContent` → plain-language EN, HI, KN strings | LLM / Bhashini / Google Translate + clinical glossary | Pre-verified EN/HI/KN templates for demo prescriptions |
-| **TTS Adapter** | Plain-language EN/HI/KN text → MP3/WAV audio clips | Google Cloud TTS / Sarvam Bulbul / ElevenLabs (or browser `speechSynthesis` fallback) | Pre-recorded or synthesized fixture audio + Web Speech API fallback |
-| **Teach-Back Comparison Adapter** | Approved version + patient transcript → `understood \| needs_clarification \| unable_to_assess` + `ClarificationItem[]` | LLM with strict JSON schema & temperature `0` | Rule-based + fixture comparator detecting frequency/dose/duration mismatches |
+| **STT Adapter** | Audio → transcript (consultation & teach-back audio) | OpenAI Audio Transcriptions (`whisper-1`) | Returns pre-seeded consultation or teach-back transcripts |
+| **Extraction Adapter** | Consultation transcript → structured `PrescriptionContent` + field-level `uncertainFields[]` | OpenAI Responses API (`gpt-4.1-mini`), Zod-validated | Deterministic regex/fixture parser with deliberate missing-field test cases |
+| **Simplification & Translation Adapter** | Approved `PrescriptionContent` → plain-language EN, HI, KN strings | OpenAI Responses API (`gpt-4.1-mini`), Zod-validated | Pre-verified EN/HI/KN templates for demo prescriptions |
+| **TTS Adapter** | Plain-language EN/HI/KN text → audio clips | OpenAI Audio Speech (`gpt-4o-mini-tts`); browser `speechSynthesis` fallback | Fixture audio or browser speech synthesis |
+| **Teach-Back Comparison Adapter** | Approved version + patient transcript → `understood \| needs_clarification \| unable_to_assess` + `ClarificationItem[]` | OpenAI Responses API (`gpt-4.1-mini`), strict Zod validation | Rule-based + fixture comparator detecting frequency/dose/duration mismatches |
 
 ---
 
@@ -91,11 +91,13 @@ Voice dictation operates as the primary clinician input layer:
    - Only an authenticated doctor calling `POST /api/prescriptions/:id/approve` can create an immutable `prescription_versions` row and set `approved_version_id`.
    - Any subsequent edit to an approved prescription creates a **new** draft version (`version_number + 1`) and requires re-approval.
 3. **Boundary 3 — Patient Projection (`shared`):**
-   - `GET /api/patient/:token` queries *only* `share_links` → `prescription_versions` (where `approved_at IS NOT NULL`) and `artifacts` for that version.
+   - Patient reads, including `POST /api/patient/[token]/teach-back`, hash the supplied token with SHA-256 and resolve `share_links.token_hash` → its `prescription_versions` record. Reject revoked/expired links and require `approved_at IS NOT NULL`; never accept a demo prescription constant as the live request's comparison source.
+   - `GET /api/patient/:token` queries only that approved version and its `artifacts`.
    - `clinicianNotes` and `uncertainFields` are never included in patient responses.
 4. **Boundary 4 — Teach-Back Evaluation (`clarification_open`):**
-   - Compares patient transcript *only* against the `prescription_versions.content_json` linked to that `share_link`.
-   - Outputs flags (`clarification_flags`) for the doctor—never modifies the prescription or displays AI-altered dosages to the patient.
+   - Compares patient transcript *only* against the `prescription_versions.content_json` linked to that validated `share_link`.
+   - Persists submissions to `teach_back_sessions`, resulting flags to `clarification_flags`, prescription status changes to `prescriptions.status`, and an append-only event to `audit_events`; the in-memory clarification store is not authoritative.
+   - Outputs flags for the doctor—never modifies the prescription or displays AI-altered dosages to the patient. Draft extraction similarly enters through the shared `extractPrescription()` service and remains unapproved until explicit clinician approval.
 
 ---
 

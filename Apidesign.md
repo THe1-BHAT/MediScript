@@ -7,6 +7,8 @@
 
 ## 1. Authentication & Access Model
 
+Clinician authentication is implemented with Auth.js Credentials provider and database-backed sessions; passwords are stored as bcrypt hashes. The API contract below uses the HTTP-only session cookie. See [Implementation Decisions](Implementation-Decisions.md) for environment variables and provider configuration.
+
 - **Clinician Endpoints (`/api/auth/*`, `/api/consultations/*`, `/api/prescriptions/*`, `/api/clarifications/*`):** Require authenticated clinician session/JWT (`Authorization: Bearer <token>` or HTTP-only session cookie), except `/api/auth/login`. Unauthenticated requests return `401 Unauthorized`.
 - **Patient Endpoints (`/api/patient/:token*`):** Publicly accessible *only* with a valid, unexpired, unrevoked share token. Invalid/expired/revoked tokens return `404` or `410 Gone` without leaking prescription data.
 
@@ -213,6 +215,8 @@ Returns **patient-safe** approved instructions in the requested language (`?lang
 
 ### 4.3 `POST /api/patient/:token/teach-back`
 Accepts patient voice recording (`multipart/form-data` with `audio` + `language`) or text fallback (`{ "text": "...", "language": "en" }`), transcribes it, and compares it against the approved `prescription_versions.content_json`.
+
+- **Source and persistence:** Hash `:token` with SHA-256 and resolve `share_links.token_hash`; require a non-revoked, unexpired link to an approved version before accepting/transcribing the submission. Persist the result in `teach_back_sessions`, create `clarification_flags` when review is required, update `prescriptions.status` as appropriate, and append an `audit_events` record. Never compare against a hard-coded demo prescription or rely on an in-memory clarification store for application state. See [Backend integration gates](implementations.md#backend-integration-gates-t1--t2).
 
 - **Response (`200 OK`):**
 ```json

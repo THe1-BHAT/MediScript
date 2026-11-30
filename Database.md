@@ -1,6 +1,7 @@
 # MediScript AI — Database Design
 
 **Engine:** PostgreSQL 15+  
+**ORM & Migrations:** Prisma ORM + Prisma Migrate. The committed seed fixture and shared Zod contracts are specified in [Implementation Decisions](Implementation-Decisions.md).
 **Design Principles:** Immutable approved prescription snapshots, hashed share tokens, strict separation of clinician notes from patient projections, and append-only audit logging.
 
 ---
@@ -173,5 +174,5 @@ patients
 
 1. **Append-Only Versions:** Application code must never `UPDATE` or `DELETE` rows in `prescription_versions`.
 2. **Patient Read Isolation:** Patient endpoints may only read `prescription_versions` joined via an active `share_links` row (`revoked_at IS NULL AND expires_at > NOW()`).
-3. **Opaque Binary Storage:** Audio recordings and PDFs are stored in encrypted object storage; only opaque `storage_key` strings are saved in PostgreSQL.
+3. **Opaque Binary Storage:** MVP audio recordings and PDFs are stored under a private local `./storage` directory; only opaque relative `storage_key` strings are saved in PostgreSQL. Route access through authenticated/token-gated API handlers, never a public static directory. A future object-store driver can preserve the same key interface.
 4. **No Raw Tokens at Rest:** Only `token_hash` is persisted; the raw token is returned once when creating a share link.

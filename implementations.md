@@ -3,6 +3,8 @@
 **Team Size:** 3 Teammates  
 **Primary Demo Goal:** End-to-end closed-loop demonstration from **Doctor voice dictation** → **Doctor review & approval** → **Patient QR / multilingual audio / PDF** → **Voice teach-back mismatch** → **Doctor clarification resolution**.
 
+**Pinned implementation choices:** [Implementation Decisions](Implementation-Decisions.md) defines the Prisma/Auth.js/OpenAI/PDF/local-storage stack, `.env.example`, shared Zod schema contents, and `rx_demo_01` fixture. Treat it as the shared contract for all three teammates.
+
 ---
 
 ## 1. Team Ownership (Exact 3-Way Split)
@@ -31,7 +33,7 @@
   - Prescription editor, field-level validation, and amber uncertainty display (`/doctor/prescriptions/[id]`).
   - Approval workflow & state machine: `draft → needs_review (reviewed) → approved → shared → clarification_open → resolved` (`POST /api/prescriptions/draft`, `GET/PATCH /api/prescriptions/:id`, `POST /api/prescriptions/:id/approve`, `POST/DELETE /api/prescriptions/:id/share`, `audit_events`).
 - **Owned Code / Modules:**
-  - `prisma/` or `db/` (migrations + seed script + `rx_demo_01` fixture)
+  - `prisma/` (Prisma migrations + seed script + `prisma/fixtures/rx_demo_01.json`)
   - `src/lib/schemas/`, `src/lib/auth/`, `src/lib/state-machine/`
   - `src/app/api/auth/**`, `src/app/api/prescriptions/**`
   - `src/app/doctor/page.tsx`, `src/app/doctor/consultations/new/page.tsx`, `src/app/doctor/prescriptions/[id]/page.tsx`
@@ -76,8 +78,22 @@
    - Wire Teammate 1's extractor into Teammate 2's `/api/prescriptions/draft`.
    - Wire Teammate 1's translator/TTS into Teammate 2's `/approve` and Teammate 3's `/api/patient/[token]`.
    - Wire Teammate 3's teach-back recorder to Teammate 1's `/teach-back` and `/doctor/clarifications`.
+   - Complete the four cross-owner integration gates below before calling the backend handoff complete.
 4. **Phase 4 — End-to-End Verification & Demo Polish (Hour 12+):**
    - Run all 6 verification test cases below and rehearse the 3-minute hackathon pitch demo.
+
+### Backend integration gates (T1 ↔ T2)
+
+These are explicit handoffs, not permanent demo implementations. Mock mode and the `rx_demo_01` fixture remain available for offline demos, while the live application paths use persisted, approved records.
+
+| Gate | Owner / handoff | Required implementation | Acceptance condition |
+|---|---|---|---|
+| **Patient token → approved version** | T2 provides persistence lookup; T1 integrates it in `src/app/api/patient/[token]/teach-back/route.ts` | Replace `DEMO_APPROVED_PRESCRIPTION` on the request path with a lookup by `SHA-256(token)` against `share_links.token_hash`; reject revoked or expired links; load only the linked, approved `prescription_versions` snapshot. | Two share tokens linked to different approved versions yield evaluations against their own versions; invalid, expired, revoked, and unapproved links reveal no prescription data and create no teach-back evaluation. |
+| **Persist teach-back and clarification data** | T2 owns Prisma models/repository; T1 calls the persistence service from the teach-back evaluator/route | Replace in-memory `src/lib/ai/clarification-store.ts` as the authoritative store. Persist every submission in `teach_back_sessions`, mismatch/uncertainty items in `clarification_flags`, prescription state changes in `prescriptions.status`, and append-only records in `audit_events`, in a transaction where applicable. | A submitted teach-back and resulting flags remain available after process restart; status and audit records agree with the result; repeated reads do not depend on process memory. |
+| **Draft extraction** | T1 exports `extractPrescription()`; T2 wires it into `POST /api/prescriptions/draft` | T2 calls the shared AI service with the submitted transcript, validates its result using the committed Zod contracts, then persists the draft and uncertainty fields. Keep doctor approval as a separate mandatory action. | A transcript request creates a persisted `draft` or `needs_review` prescription with matching `uncertainFields`; extraction never directly creates an approved version or patient artifact. |
+| **Doctor auth guard** | T2 supplies the shared doctor-session guard; T1 applies it to clarification routes | Guard `/doctor/clarifications` and every `/api/clarifications/**` handler with T2's authenticated doctor session check. Filter reads and writes by the authenticated doctor's authorization scope. | Unauthenticated requests receive `401`; a different doctor's session cannot read or resolve another doctor's flags; authorized doctor access continues to work. |
+
+**Remove the temporary paths only after these gates pass:** the `DEMO_APPROVED_PRESCRIPTION` constant and in-memory clarification store must not serve as fallback sources in live mode. Mock adapters may still supply deterministic AI results, but patient and clarification state must use the database in both modes.
 
 ---
 
