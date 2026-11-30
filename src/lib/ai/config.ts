@@ -2,10 +2,12 @@ export type AiProviderMode = "mock" | "live";
 
 export function getAiProviderMode(): AiProviderMode {
   const raw = process.env.AI_PROVIDER_MODE?.trim().toLowerCase();
-  if (raw === "live" && process.env.OPENAI_API_KEY) {
+  // Never return fabricated demo output from a deployed production service.
+  // If the key is missing, the live provider will return a clear configuration error.
+  if (process.env.NODE_ENV === "production") {
     return "live";
   }
-  return "mock";
+  return raw === "live" ? "live" : "mock";
 }
 
 export async function callOpenAiJson<T>(params: {

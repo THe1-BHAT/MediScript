@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { getAiProviderMode } from "./config";
 import { z } from "zod";
 import {
   PrescriptionContentSchema,
@@ -227,7 +228,7 @@ export async function extractPrescription(
   transcript: string,
   patient?: Partial<PrescriptionContent["patient"]>
 ) {
-  if ((process.env.AI_PROVIDER_MODE ?? "mock").trim().toLowerCase() === "mock") {
+  if (getAiProviderMode() === "mock") {
     const result = mockExtract(transcript);
     result.draft.patient = {
       ...result.draft.patient,

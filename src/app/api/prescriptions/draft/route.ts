@@ -28,7 +28,10 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Draft extraction failed", error);
     const status = typeof error === "object" && error !== null && "status" in error ? Number(error.status) : undefined;
-    const message = status === 401 || status === 403
+    const missingKey = error instanceof Error && error.message.includes("OPENAI_API_KEY");
+    const message = missingKey
+      ? "Live AI is enabled, but OPENAI_API_KEY is missing from the Render web service environment variables."
+      : status === 401 || status === 403
       ? "OpenAI rejected the API key. Check OPENAI_API_KEY in the Render web service environment variables."
       : status === 429
         ? "OpenAI usage or rate limit reached. Check billing and limits for the API project connected to OPENAI_API_KEY."
