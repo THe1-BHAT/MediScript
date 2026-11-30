@@ -1,0 +1,14 @@
+{
+  "id": "rx_demo_01",
+  "status": "approved",
+  "versionNumber": 1,
+  "approvedAt": "2026-01-15T10:00:00.000Z",
+  "consultationTranscript": "Synthetic demo: Ramesh, age 64, prefers Kannada. Paracetamol 500 mg, one tablet twice daily after food for 3 days. Avoid alcohol. Follow up after 3 days.",
+  "content": {
+    "patient": { "displayName": "Ramesh K. (Demo)", "age": 64, "preferredLanguage": "kn" },
+    "medications": [{ "name": "Paracetamol", "strength": "500 mg", "route": "oral", "dose": "1 tablet", "frequency": "twice daily", "timing": "after food", "duration": "3 days", "instructions": "" }],
+    "precautions": ["Avoid alcohol."],
+    "followUp": "Follow up after 3 days.",
+    "clinicianNotes": "Synthetic fixture. Not a real patient or medical record."
+  }
+}

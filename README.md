@@ -46,6 +46,17 @@ Conventional AI medical scribes stop at clinical documentation. MediScript AI cl
 | [Implementation Plan](implementations.md) | 3-builder team split, integration order, Wispr Flow demo setup, test cases, and demo script |
 | [Implementation Decisions](Implementation-Decisions.md) | Pinned stack/providers/storage, environment template, copy-ready Zod contracts, and synthetic `rx_demo_01` fixture |
 
+## Local Application Setup
+
+The Next.js application includes clinician sign-in, draft extraction, prescription editing/approval, and expiring share-link creation.
+
+1. Install Node.js 20+ and PostgreSQL 15+; create a local `mediscript` database.
+2. Run `npm install` and copy `.env.example` to `.env`. Set a unique `AUTH_SECRET` before starting the app.
+3. Run `npx prisma generate`, `npm run db:migrate`, and `npm run db:seed`.
+4. Run `npm run dev` and open `http://localhost:3000`.
+
+The seed creates a synthetic clinician account using `DEMO_DOCTOR_EMAIL` and `DEMO_DOCTOR_PASSWORD` (default `doctor@mediscript.local` / `Demo-MediScript-2026!`) and the synthetic approved fixture `rx_demo_01`. Change these values outside local demos. `AI_PROVIDER_MODE=mock` works without API credentials; `live` extraction requires `OPENAI_API_KEY`. Keep real patient information out of the demo and external AI provider.
+
 ---
 
 ## Non-Negotiable Guardrails
