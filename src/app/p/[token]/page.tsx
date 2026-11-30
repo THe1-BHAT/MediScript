@@ -20,6 +20,9 @@ interface PatientPrescriptionView {
   clinicName: string;
   clinicPhone: string;
   approvedAt: string;
+  symptoms?: string;
+  symptomDuration?: string;
+  diagnosis?: string;
   medications: PatientMedicationView[];
   precautions: string[];
   followUp: string;
@@ -599,6 +602,27 @@ export default function PatientPage({
             </div>
 
             <div className="space-y-4">
+              {(data.symptoms || data.diagnosis) && (
+                <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+                  <h2 className="text-lg font-bold text-[#1E3A5F]">
+                    🩺 Visit Summary
+                  </h2>
+                  {data.symptoms && (
+                    <p className="mt-2 text-base text-slate-700">
+                      <span className="font-semibold">Symptoms:</span>{" "}
+                      {data.symptoms}
+                      {data.symptomDuration ? ` (${data.symptomDuration})` : ""}
+                    </p>
+                  )}
+                  {data.diagnosis && (
+                    <p className="mt-1 text-base text-slate-700">
+                      <span className="font-semibold">Diagnosis:</span>{" "}
+                      {data.diagnosis}
+                    </p>
+                  )}
+                </article>
+              )}
+
               {data.medications.map((med, idx) => {
                 const medId = `med_${idx}`;
                 const isPlaying = playingId === medId;

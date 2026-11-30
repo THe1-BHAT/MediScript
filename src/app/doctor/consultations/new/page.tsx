@@ -12,7 +12,7 @@ export default function NewConsultationPage() {
   const [consentGiven, setConsentGiven] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [language, setLanguage] = useState<"en" | "hi" | "kn">("en");
-  const [inputMode, setInputMode] = useState<"wispr_flow" | "audio_upload">("wispr_flow");
+  const [inputMode, setInputMode] = useState<"voice_dictation" | "audio_upload">("voice_dictation");
   const [error, setError] = useState("");
 
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -41,7 +41,7 @@ export default function NewConsultationPage() {
       setRecording(true);
       setInputMode("audio_upload");
     } catch {
-      setError("Microphone access denied or unavailable. You can still use Wispr Flow or type below.");
+      setError("Microphone access denied or unavailable. You can still use voice dictation or type below.");
     }
   }
 
@@ -139,7 +139,7 @@ export default function NewConsultationPage() {
           <p className="eyebrow">NEW CONSULTATION</p>
           <h1>Record or Dictate Consultation</h1>
           <p className="muted">
-            Confirm patient consent, then record the doctor–patient conversation or dictate with Wispr Flow. AI extracts only what you prescribe.
+            Confirm patient consent, then record the doctor–patient conversation or dictate notes. AI extracts only what you prescribe.
           </p>
         </div>
         <button
@@ -211,7 +211,7 @@ export default function NewConsultationPage() {
                 ? "Listening to doctor–patient conversation…"
                 : transcribing
                   ? "Transcribing audio into text…"
-                  : "Record directly or use Wispr Flow in the box below."}
+                  : "Record directly or use voice dictation in the box below."}
             </p>
           </div>
           <div className="flex gap-2">
@@ -245,7 +245,7 @@ export default function NewConsultationPage() {
             rows={8}
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}
-            placeholder="Record audio above, dictate with Wispr Flow, or paste consultation notes—e.g.: Patient complains of headache and fever for 2 days. Diagnosis: viral fever. Take Paracetamol 500 mg 1 tablet twice daily after food for 3 days. Follow up after 3 days."
+            placeholder="Record audio above, dictate notes, or paste consultation notes—e.g.: Patient complains of headache and fever for 2 days. Diagnosis: viral fever. Take Paracetamol 500 mg 1 tablet twice daily after food for 3 days. Follow up after 3 days."
           />
         </label>
 

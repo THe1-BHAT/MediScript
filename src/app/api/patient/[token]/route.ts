@@ -39,6 +39,9 @@ export async function GET(
     clinicName: source.clinicName,
     clinicPhone: source.clinicPhone,
     approvedAt: source.approvedAt,
+    symptoms: source.content.symptoms || "",
+    symptomDuration: source.content.symptomDuration || "",
+    diagnosis: source.content.diagnosis || "",
     medications: localized.medications.map((med, idx) => ({
       ...med,
       timing: source.content.medications[idx]?.timing || "",
