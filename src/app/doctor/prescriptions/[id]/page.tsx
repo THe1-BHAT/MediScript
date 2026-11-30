@@ -8,9 +8,9 @@ export default async function PrescriptionPage({ params }: { params: Promise<{ i
   const session = await auth(); if (!session?.user) redirect("/login");
   const doctorId = (session.user as typeof session.user & { id: string }).id;
   const { id } = await params;
-  const prescription = await db.prescription.findFirst({ where: { id, doctorId }, include: { approvedVersion: true, shareLinks: { where: { revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, take: 1 } } });
+  const prescription = await db.prescription.findFirst({ where: { id, doctorId }, include: { consultation: { select: { transcript: true } }, approvedVersion: true, shareLinks: { where: { revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, take: 1 } } });
   if (!prescription) notFound();
   const draft = PrescriptionContentSchema.parse(prescription.currentDraftJson);
   const uncertain = UncertainFieldSchema.array().parse(prescription.uncertainFields);
-  return <PrescriptionEditor prescriptionId={id} initialDraft={draft} initialUncertain={uncertain} initialStatus={prescription.status} hasApprovedVersion={!!prescription.approvedVersion} initialShare={prescription.shareLinks[0] ? { expiresAt: prescription.shareLinks[0].expiresAt.toISOString() } : null} />;
+  return <PrescriptionEditor prescriptionId={id} transcript={prescription.consultation.transcript} initialDraft={draft} initialUncertain={uncertain} initialStatus={prescription.status} hasApprovedVersion={!!prescription.approvedVersion} initialShare={prescription.shareLinks[0] ? { expiresAt: prescription.shareLinks[0].expiresAt.toISOString() } : null} />;
 }

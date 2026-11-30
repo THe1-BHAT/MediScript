@@ -4,34 +4,38 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 
 const RegisterDoctorSchema = z.object({
-  name: z.string().min(2, "Doctor name is required"),
-  email: z.string().email("Valid email is required"),
+  name: z.string().trim().min(2, "Doctor name is required"),
+  email: z.string().trim().email("Valid email is required").toLowerCase(),
   password: z.string().min(8, "Password must be at least 8 characters"),
-  clinicName: z.string().min(2, "Hospital or clinic name is required"),
-  clinicPhone: z.string().optional().default(""),
-  qualification: z.string().min(2, "Qualification is required"),
-  registrationNumber: z.string().min(2, "Registration number is required"),
-  signature: z.string().min(2, "Signature name/text is required"),
+  medicalRegNumber: z.string().trim().min(2, "Medical registration number is required"),
+  specialization: z.string().trim().min(2, "Specialization is required"),
+  qualification: z.string().trim().optional().default(""),
+  clinicName: z.string().trim().min(2, "Hospital / clinic name is required"),
+  clinicPhone: z.string().trim().optional().default(""),
+  clinicAddress: z.string().trim().min(3, "Clinic address is required"),
+  digitalSignature: z.string().trim().min(2, "Digital signature text is required"),
 });
 
 export async function POST(request: Request) {
   try {
-    const json = await request.json();
-    const parsed = RegisterDoctorSchema.safeParse(json);
+    const body = await request.json();
+    const parsed = RegisterDoctorSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.issues[0]?.message ?? "Invalid input.",
+            message: parsed.error.issues[0]?.message || "Invalid registration details.",
           },
         },
         { status: 400 }
       );
     }
 
-    const email = parsed.data.email.trim().toLowerCase();
-    const existing = await db.user.findUnique({ where: { email } });
+    const existing = await db.user.findUnique({
+      where: { email: parsed.data.email },
+      select: { id: true },
+    });
     if (existing) {
       return NextResponse.json(
         {
@@ -47,25 +51,35 @@ export async function POST(request: Request) {
     const passwordHash = await bcrypt.hash(parsed.data.password, 10);
     const user = await db.user.create({
       data: {
-        name: parsed.data.name.trim(),
-        email,
+        name: parsed.data.name,
+        email: parsed.data.email,
         passwordHash,
         role: "doctor",
-        clinicName: parsed.data.clinicName.trim(),
-        clinicPhone: parsed.data.clinicPhone.trim() || null,
-        qualification: parsed.data.qualification.trim(),
-        registrationNumber: parsed.data.registrationNumber.trim(),
-        signature: parsed.data.signature.trim(),
+        medicalRegNumber: parsed.data.medicalRegNumber,
+        specialization: parsed.data.specialization,
+        qualification: parsed.data.qualification || null,
+        clinicName: parsed.data.clinicName,
+        clinicPhone: parsed.data.clinicPhone || null,
+        clinicAddress: parsed.data.clinicAddress,
+        digitalSignature: parsed.data.digitalSignature,
       },
-      select: { id: true, name: true, email: true, clinicName: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        clinicName: true,
+      },
     });
 
     return NextResponse.json({ user }, { status: 201 });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Could not register doctor.";
     return NextResponse.json(
-      { error: { code: "SERVER_ERROR", message } },
+      {
+        error: {
+          code: "INTERNAL_ERROR",
+          message: err instanceof Error ? err.message : "Registration failed.",
+        },
+      },
       { status: 500 }
     );
   }

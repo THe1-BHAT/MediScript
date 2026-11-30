@@ -8,7 +8,7 @@ import { PrescriptionContentSchema, UncertainFieldSchema } from "@/lib/schemas/p
 const DraftRequest = z.object({
   transcript: z.string().trim().min(5).max(30_000),
   inputMode: z.enum(["wispr_flow", "audio_upload", "text"]).default("wispr_flow"),
-  patient: z.object({ displayName: z.string().trim().min(1).max(120).optional(), age: z.number().int().min(0).max(130).optional(), preferredLanguage: z.enum(["en", "hi", "kn"]).optional() }).optional(),
+  patient: z.object({ displayName: z.string().trim().min(1).max(120).optional(), age: z.number().int().min(0).max(130).optional(), email: z.string().trim().email().optional(), phone: z.string().trim().max(30).optional(), preferredLanguage: z.enum(["en", "hi", "kn"]).optional() }).optional(),
 });
 const hasRequired = (content: z.infer<typeof PrescriptionContentSchema>) => content.medications.length > 0 && content.medications.every((m) => m.name.trim() && m.dose.trim() && m.frequency.trim() && m.duration.trim());
 
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const uncertainFields = z.array(UncertainFieldSchema).parse(extracted.uncertainFields);
     const status = uncertainFields.length || !hasRequired(draft) ? "needs_review" : "draft";
     const created = await db.$transaction(async (tx) => {
-      const patient = parsed.data.patient?.displayName ? await tx.patient.create({ data: { displayName: draft.patient.displayName, age: draft.patient.age, preferredLanguage: draft.patient.preferredLanguage } }) : null;
+      const patient = parsed.data.patient?.displayName ? await tx.patient.create({ data: { displayName: draft.patient.displayName, age: draft.patient.age, email: parsed.data.patient.email || null, phone: parsed.data.patient.phone || null, preferredLanguage: draft.patient.preferredLanguage } }) : null;
       const consultation = await tx.consultation.create({ data: { doctorId, patientId: patient?.id, transcript: parsed.data.transcript, inputMode: parsed.data.inputMode } });
       const prescription = await tx.prescription.create({ data: { doctorId, patientId: patient?.id, consultationId: consultation.id, status, currentDraftJson: draft, uncertainFields } });
       await tx.auditEvent.create({ data: { actorId: doctorId, prescriptionId: prescription.id, action: "prescription.draft_created", metadata: { inputMode: parsed.data.inputMode } } });
