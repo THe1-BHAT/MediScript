@@ -227,7 +227,7 @@ export async function extractPrescription(
   transcript: string,
   patient?: Partial<PrescriptionContent["patient"]>
 ) {
-  if ((process.env.AI_PROVIDER_MODE ?? "mock") === "mock") {
+  if ((process.env.AI_PROVIDER_MODE ?? "mock").trim().toLowerCase() === "mock") {
     const result = mockExtract(transcript);
     result.draft.patient = {
       ...result.draft.patient,

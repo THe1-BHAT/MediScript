@@ -27,7 +27,15 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Draft extraction failed", error);
-    return NextResponse.json({ error: { code: "AI_PROVIDER_ERROR", message: "Could not extract a draft. Please retry or enter the details manually." } }, { status: 502 });
+    const status = typeof error === "object" && error !== null && "status" in error ? Number(error.status) : undefined;
+    const message = status === 401 || status === 403
+      ? "OpenAI rejected the API key. Check OPENAI_API_KEY in the Render web service environment variables."
+      : status === 429
+        ? "OpenAI usage or rate limit reached. Check billing and limits for the API project connected to OPENAI_API_KEY."
+        : status === 404
+          ? "The configured OpenAI model is unavailable. Check OPENAI_LLM_MODEL in Render."
+          : "Draft extraction failed. Check the Render runtime logs for the OpenAI error, then verify OPENAI_API_KEY and OPENAI_LLM_MODEL.";
+    return NextResponse.json({ error: { code: "AI_PROVIDER_ERROR", message } }, { status: 502 });
   }
   try {
     const draft = PrescriptionContentSchema.parse(extracted.draft);

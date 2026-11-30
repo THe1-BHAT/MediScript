@@ -25,23 +25,32 @@ export default function NewConsultationPage() {
     }
     setError("");
     try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        throw new Error("This browser does not support microphone recording. Try Chrome or Edge over HTTPS, or type the transcript below.");
+      }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
+      const supportedTypes = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      const mimeType = supportedTypes.find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       chunksRef.current = [];
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || mimeType || "application/octet-stream" });
+        if (!blob.size) {
+          setError("No audio was captured. Check that the correct microphone is enabled, then try again.");
+          return;
+        }
         await transcribeBlob(blob);
       };
       recorderRef.current = recorder;
       recorder.start();
       setRecording(true);
       setInputMode("audio_upload");
-    } catch {
-      setError("Microphone access denied or unavailable. You can still use voice dictation or type below.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Microphone access denied or unavailable. Allow microphone access in your browser settings, then try again.");
     }
   }
 
@@ -57,7 +66,8 @@ export default function NewConsultationPage() {
     setError("");
     try {
       const formData = new FormData();
-      formData.append("audio", blob, "consultation.webm");
+      const extension = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : blob.type.includes("webm") ? "webm" : "audio";
+      formData.append("audio", blob, `consultation.${extension}`);
       formData.append("language", language);
 
       const res = await fetch("/api/consultations/transcribe", {
