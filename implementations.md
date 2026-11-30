@@ -1,54 +1,88 @@
-# MediScript AI — Implementation Plan & Demo Runbook
+# MediScript AI — Implementation Plan & Team Ownership
 
 **Event:** Wispr × Scaler Hackathon  
-**Team Size:** 3 Builders  
-**Primary Demo Goal:** End-to-end closed-loop demonstration from **Wispr Flow doctor dictation** → **Doctor approval** → **Patient QR/multilingual audio/PDF** → **Voice teach-back mismatch** → **Doctor clarification resolution**.
+**Team Size:** 3 Teammates  
+**Primary Demo Goal:** End-to-end closed-loop demonstration from **Wispr Flow doctor dictation** → **Doctor review & approval** → **Patient QR / multilingual audio / PDF** → **Voice teach-back mismatch** → **Doctor clarification resolution**.
 
 ---
 
-## 1. Team Ownership (3 Builders)
+## 1. Team Ownership (Exact 3-Way Split)
 
-### Builder 1 — Doctor Workflow & Safety Gate
-- **Owns:** Shared TypeScript/Zod schemas (`src/lib/schemas/`), database setup & migrations, clinician auth, `/doctor` dashboard, `/doctor/consultations/new` (Wispr Flow-ready dictation + sample loader), `/doctor/prescriptions/[id]` (review, amber uncertainty badges, approval gate, QR/link sharing, revocation).
-- **Key Deliverable:** Enforced state machine (`draft → needs_review → approved → shared → clarification_open → resolved`) + one approved seed prescription fixture so Builder 2 & 3 can work in parallel immediately.
+### Teammate 1 — AI Pipeline + Patient Comprehension Verification
+- **Responsibilities:**
+  - Voice-to-text (STT) adapter for doctor audio fallback (`POST /api/consultations/transcribe`) and patient teach-back answers.
+  - Convert consultation transcripts (from Wispr Flow or STT) into structured prescription JSON + `uncertainFields[]` (`POST /api/prescriptions/draft` extraction service).
+  - Plain-language simplification & multilingual translation (`en`, `hi`, `kn`) + TTS audio generation adapter.
+  - Build the **teach-back evaluator** (`POST /api/patient/:token/teach-back`): transcribe patient voice/text and compare against approved `dose`, `frequency`, `duration`, `timing`, and `precautions`.
+  - Return safe clarification flags (`understood`, `needs_clarification`, `unable_to_assess`)—**never** AI-made medical corrections.
+  - Build the **doctor clarification queue** UI (`/doctor/clarifications`) and APIs (`GET /api/clarifications`, `POST /api/clarifications/:id/resolve`).
+- **Owned Code / Modules:**
+  - `src/lib/ai/` (STT, extractor, simplifier/translator, TTS, teach-back evaluator, plus `AI_PROVIDER_MODE=mock` fixtures)
+  - `src/app/api/consultations/transcribe/route.ts`
+  - `src/app/api/patient/[token]/teach-back/route.ts`
+  - `src/app/api/clarifications/**`
+  - `src/app/doctor/clarifications/page.tsx`
 
-### Builder 2 — Patient Accessibility, Audio & PDF
-- **Owns:** `/p/[token]` mobile-first patient flow, language switcher (`en`, `hi`, `kn`), large-print medication cards, audio player (`Play` / `Play All` + transcript), downloadable PDF generation, QR code rendering, and voice teach-back recorder UI.
-- **Key Deliverable:** Calm, ≥ 18 px accessible mobile UI in English, Hindi, and Kannada with zero exposure of `clinicianNotes` or unapproved drafts.
+### Teammate 2 — Doctor Workflow + Backend Foundation
+- **Responsibilities:**
+  - PostgreSQL database setup, migrations, seed data, and shared TypeScript/Zod schemas (`PrescriptionContent`, `UncertainField`, `PatientPrescriptionView`, `TeachBackResult`).
+  - Clinician authentication (`POST /api/auth/login`, session/JWT guard).
+  - Doctor dashboard (`/doctor`, `GET /api/prescriptions`) showing recent drafts, approved prescriptions, and open clarification count.
+  - Consultation recording & **Wispr Flow** transcript screen (`/doctor/consultations/new`) with sample consultation loader and audio fallback trigger.
+  - Prescription editor, field-level validation, and amber uncertainty display (`/doctor/prescriptions/[id]`).
+  - Approval workflow & state machine: `draft → needs_review (reviewed) → approved → shared → clarification_open → resolved` (`POST /api/prescriptions/draft`, `GET/PATCH /api/prescriptions/:id`, `POST /api/prescriptions/:id/approve`, `POST/DELETE /api/prescriptions/:id/share`, `audit_events`).
+- **Owned Code / Modules:**
+  - `prisma/` or `db/` (migrations + seed script + `rx_demo_01` fixture)
+  - `src/lib/schemas/`, `src/lib/auth/`, `src/lib/state-machine/`
+  - `src/app/api/auth/**`, `src/app/api/prescriptions/**`
+  - `src/app/doctor/page.tsx`, `src/app/doctor/consultations/new/page.tsx`, `src/app/doctor/prescriptions/[id]/page.tsx`
 
-### Builder 3 — AI Adapters, Localization & Teach-Back Engine
-- **Owns:** Modular AI adapter layer (`AI_PROVIDER_MODE=live|mock`) covering:
-  1. Consultation STT fallback (`POST /api/consultations/transcribe`)
-  2. Structured prescription extraction + `uncertainFields` detection (`POST /api/prescriptions/draft`)
-  3. Plain-language simplification + EN/HI/KN translation
-  4. TTS audio generation (EN/HI/KN)
-  5. Teach-back transcription & semantic comparison (`POST /api/patient/:token/teach-back`) returning `understood | needs_clarification | unable_to_assess`
-  6. `/doctor/clarifications` queue & `POST /api/clarifications/:id/resolve`
-- **Key Deliverable:** Deterministic mock providers for every adapter + live provider integration, ensuring 100% reliable live demos.
+### Teammate 3 — Patient Experience + Accessibility
+- **Responsibilities:**
+  - Mobile-first patient prescription flow (`/p/[token]`): welcome screen, expired/revoked link screen, and **English, Hindi (हिन्दी), and Kannada (ಕನ್ನಡ)** language selection.
+  - Simple, calm, accessible instruction cards (≥ 18 px body text, ≥ 48×48 px touch targets, high-contrast teal/mint/amber palette, `Noto Sans Devanagari` & `Noto Sans Kannada` fonts).
+  - Audio playback controls (`Play` per medication card, `Play All Instructions`, and on-screen transcripts) consuming `GET /api/patient/:token/audio` (with browser `speechSynthesis` fallback if needed).
+  - Downloadable PDF generation (`GET /api/prescriptions/:id/pdf`, `GET /api/patient/:token/pdf`) and scannable **QR-code** access flow.
+  - Voice teach-back recorder UI (*"Check My Understanding"*: record → replay → submit + text demo fallback) wired to Teammate 1's `POST /api/patient/:token/teach-back`, plus supportive result screens.
+- **Owned Code / Modules:**
+  - `src/lib/pdf/`, `src/lib/qr/`
+  - `src/app/api/patient/[token]/route.ts`, `src/app/api/patient/[token]/audio/route.ts`, `src/app/api/patient/[token]/pdf/route.ts`, `src/app/api/prescriptions/[id]/pdf/route.ts`
+  - `src/app/p/[token]/**` and `src/components/patient/**`
 
 ---
 
-## 2. Integration Order (Phased Execution)
+## 2. Clean Handoff Contracts (Zero-Overlap Parallel Work)
 
-1. **Phase 1 — Shared Contracts & Seed Fixture:**
-   - Lock `PrescriptionContent`, `UncertainField`, `PatientPrescriptionView`, and `TeachBackResult` TypeScript/Zod schemas.
-   - Commit one complete approved prescription fixture (`rx_demo_01`) with EN/HI/KN translations.
-2. **Phase 2 — Doctor Approval Safety Gate:**
-   - Implement DB tables, `POST /api/prescriptions/draft`, `PATCH /api/prescriptions/:id`, and `POST /api/prescriptions/:id/approve`.
-   - Verify unapproved drafts cannot be shared or fetched via `/api/patient/:token`.
-3. **Phase 3 — Patient Experience & Artifacts:**
-   - Connect `/p/[token]` to `GET /api/patient/:token`, render EN/HI/KN cards, TTS playback, QR generation, and PDF download.
-4. **Phase 4 — Wispr Flow & AI Adapters:**
-   - Test live **Wispr Flow** dictation into `/doctor/consultations/new` textarea.
-   - Connect live LLM extractor/translator/TTS with `AI_PROVIDER_MODE=mock` fallback ready via env toggle.
-5. **Phase 5 — Teach-Back & Clarification Loop:**
-   - Wire `POST /api/patient/:token/teach-back` → `clarification_flags` → `/doctor/clarifications` → `POST /api/clarifications/:id/resolve`.
-6. **Phase 6 — End-to-End Verification & Polish:**
-   - Run through all 6 verification test cases below and rehearse the 3-minute hackathon pitch demo.
+| Boundary | Producer | Consumer | Contract |
+|---|---|---|---|
+| **Shared Types & Seed Fixture** | Teammate 2 | Teammate 1 & 3 | Committed first in `src/lib/schemas/` + `rx_demo_01` approved JSON fixture |
+| **Transcript → Draft JSON** | Teammate 1 (`extractPrescription(transcript)`) | Teammate 2 (`POST /api/prescriptions/draft`) | Returns `{ draft, uncertainFields }` matching `PrescriptionDraftSchema` |
+| **Approval → Localized Artifacts** | Teammate 2 (`POST /api/prescriptions/:id/approve`) | Teammate 1 (`simplifyAndTranslate`) & Teammate 3 (`GET /api/patient/:token`) | Approval locks `prescription_versions` and caches EN/HI/KN `localized_text` + TTS audio in `artifacts` |
+| **Teach-Back → Clarification Queue** | Teammate 3 (recorder UI) → Teammate 1 (`POST /api/patient/:token/teach-back`) | Teammate 1 (`/doctor/clarifications`) & Teammate 2 (dashboard badge) | Creates `teach_back_sessions` + `clarification_flags`; flips prescription to `clarification_open` |
+
+> **Note on Approval States:** In UI copy, a prescription under doctor review may be referred to as *draft / reviewed / approved*; in the database and API state machine, this maps to `draft → needs_review → approved` (see [Architecture](Architecture.md#5-prescription-state-machine)).
 
 ---
 
-## 3. Wispr Flow Demo Setup
+## 3. Integration Order (Phased Execution)
+
+1. **Phase 1 — Shared Contracts & Seed Fixture (Hour 0–2):**
+   - Teammate 2 creates DB schema, shared Zod types, and `rx_demo_01` approved fixture.
+   - Teammate 1 & 3 build against the shared types and fixture immediately in parallel.
+2. **Phase 2 — Core Vertical Slices (Hour 2–8):**
+   - **Teammate 2:** Doctor login, dashboard, Wispr Flow consultation input, editor, and `approve` / `share` gate.
+   - **Teammate 1:** Extraction adapter, mock & live LLM/STT, teach-back evaluator, and `/doctor/clarifications`.
+   - **Teammate 3:** `/p/[token]` EN/HI/KN cards, audio player, PDF & QR generation, and teach-back recorder UI.
+3. **Phase 3 — Integration & Wiring (Hour 8–12):**
+   - Wire Teammate 1's extractor into Teammate 2's `/api/prescriptions/draft`.
+   - Wire Teammate 1's translator/TTS into Teammate 2's `/approve` and Teammate 3's `/api/patient/[token]`.
+   - Wire Teammate 3's teach-back recorder to Teammate 1's `/teach-back` and `/doctor/clarifications`.
+4. **Phase 4 — End-to-End Verification & Demo Polish (Hour 12+):**
+   - Run all 6 verification test cases below and rehearse the 3-minute hackathon pitch demo.
+
+---
+
+## 4. Wispr Flow Demo Setup
 
 1. Ensure **Wispr Flow** is installed and active on the demo laptop with microphone permissions granted.
 2. Open `/doctor/consultations/new` and place cursor in the **Consultation Transcript** textarea.
@@ -59,7 +93,7 @@
 
 ---
 
-## 4. Verification Test Matrix
+## 5. Verification Test Matrix
 
 | Test Case | Input / Action | Expected Outcome |
 |---|---|---|
@@ -72,7 +106,7 @@
 
 ---
 
-## 5. Hackathon Demo Script (3 Minutes)
+## 6. Hackathon Demo Script (3 Minutes)
 
 1. **Hook (0:00–0:25):** Frame the India healthcare comprehension gap—prescriptions are written in English jargon, patients leave unsure, and existing scribes stop at documentation.
 2. **Wispr Flow Dictation (0:25–1:00):** Dictate a consultation live with **Wispr Flow**; show structured extraction with an intentional amber warning (e.g., missing duration) that the doctor fixes and **Approves**.

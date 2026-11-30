@@ -7,7 +7,7 @@
 
 ## 1. Authentication & Access Model
 
-- **Clinician Endpoints (`/api/consultations/*`, `/api/prescriptions/*`, `/api/clarifications/*`):** Require authenticated clinician session/JWT (`Authorization: Bearer <token>` or HTTP-only session cookie). Unauthenticated requests return `401 Unauthorized`.
+- **Clinician Endpoints (`/api/auth/*`, `/api/consultations/*`, `/api/prescriptions/*`, `/api/clarifications/*`):** Require authenticated clinician session/JWT (`Authorization: Bearer <token>` or HTTP-only session cookie), except `/api/auth/login`. Unauthenticated requests return `401 Unauthorized`.
 - **Patient Endpoints (`/api/patient/:token*`):** Publicly accessible *only* with a valid, unexpired, unrevoked share token. Invalid/expired/revoked tokens return `404` or `410 Gone` without leaking prescription data.
 
 ---
@@ -29,6 +29,10 @@ Common codes: `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR`, `INV
 ---
 
 ## 3. Clinician Endpoints
+
+### 3.0 `POST /api/auth/login` & `GET /api/prescriptions` *(Auth & Dashboard)*
+- `POST /api/auth/login`: Authenticates doctor (`{ email, password }`) and sets session cookie / returns JWT + doctor profile.
+- `GET /api/prescriptions`: Lists the authenticated doctor's prescriptions (`?status=all|draft|needs_review|approved|shared|clarification_open|resolved`) with patient display name, status, open clarification count, and `updatedAt` for the Doctor Dashboard.
 
 ### 3.1 `POST /api/consultations/transcribe`
 Fallback endpoint when a doctor records or uploads audio instead of dictating directly with Wispr Flow.
@@ -122,12 +126,11 @@ Validates required safety fields (`name`, `dose`, `frequency`, `duration` on eve
 ```
 - **Validation Error (`400 Bad Request`):** Returned if any medication is missing `name`, `dose`, `frequency`, or `duration`.
 
-### 3.6 `POST /api/prescriptions/:id/share`
-Generates a 32-byte random share token (storing only `SHA-256` hash), QR code payload, and PDF download URL.
-
-- **Guard:** Prescription must be in `approved`, `shared`, `clarification_open`, or `resolved` state with a non-null `approved_version_id`.
-- **Request:** `{ "expiresInDays": 7 }` (optional, defaults to `7`)
-- **Response (`201 Created`):**
+### 3.6 `POST /api/prescriptions/:id/share` & `GET /api/prescriptions/:id/pdf`
+- `POST /api/prescriptions/:id/share`: Generates a 32-byte random share token (storing only `SHA-256` hash), QR code payload, and PDF download URL.
+  - **Guard:** Prescription must be in `approved`, `shared`, `clarification_open`, or `resolved` state with a non-null `approved_version_id`.
+  - **Request:** `{ "expiresInDays": 7 }` (optional, defaults to `7`)
+  - **Response (`201 Created`):**
 ```json
 {
   "shareLinkId": "shr_55",
@@ -137,6 +140,7 @@ Generates a 32-byte random share token (storing only `SHA-256` hash), QR code pa
   "expiresAt": "2026-12-07T06:50:00Z"
 }
 ```
+- `GET /api/prescriptions/:id/pdf`: Streams the generated `application/pdf` for the approved prescription version (`?lang=en|hi|kn`, default `en`).
 
 ### 3.7 `DELETE /api/prescriptions/:id/share` *(Revoke)*
 Revokes active share links for the prescription by setting `revoked_at = NOW()`.
@@ -203,7 +207,11 @@ Returns **patient-safe** approved instructions in the requested language (`?lang
 }
 ```
 
-### 4.2 `POST /api/patient/:token/teach-back`
+### 4.2 `GET /api/patient/:token/audio` & `GET /api/patient/:token/pdf`
+- `GET /api/patient/:token/audio?item=full|med_0|...&lang=en|hi|kn`: Streams `audio/mpeg` (or `audio/wav`) TTS clip for the approved version, or returns `404`/`410` if token is invalid/expired/revoked.
+- `GET /api/patient/:token/pdf?lang=en|hi|kn`: Streams the localized `application/pdf` prescription derived strictly from the approved version.
+
+### 4.3 `POST /api/patient/:token/teach-back`
 Accepts patient voice recording (`multipart/form-data` with `audio` + `language`) or text fallback (`{ "text": "...", "language": "en" }`), transcribes it, and compares it against the approved `prescription_versions.content_json`.
 
 - **Response (`200 OK`):**
