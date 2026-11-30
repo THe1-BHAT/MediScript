@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { getSession, signIn } from "next-auth/react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -22,12 +22,17 @@ export default function LoginPage() {
         redirect: false,
         redirectTo: "/doctor",
       });
-      if (result?.error) {
+      if (!result || result.error || !result.ok) {
         setError(
-          result.error === "CredentialsSignin"
+          result?.error === "CredentialsSignin"
             ? "Email or password was not recognized. If you just registered, confirm you registered on this same site. On Render, registration and login must use the same DATABASE_URL; a local account is separate from the hosted database."
             : "Sign-in could not complete. Check that this deployment has a working database and AUTH_SECRET, then try again."
         );
+        return;
+      }
+      const session = await getSession();
+      if (!session?.user) {
+        setError("Your credentials were accepted, but the sign-in session was not saved. In Render, set AUTH_URL to this service’s exact https:// URL and keep AUTH_SECRET set to the same value across deploys, then redeploy.");
         return;
       }
       window.location.assign("/doctor");
