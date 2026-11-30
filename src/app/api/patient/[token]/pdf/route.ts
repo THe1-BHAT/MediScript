@@ -34,8 +34,16 @@ export async function GET(
   );
   const pdfBuffer = await generatePrescriptionPdf({
     doctorName: source.doctorName,
+    qualification: source.qualification,
+    registrationNumber: source.registrationNumber,
+    signature: source.signature,
     clinicName: source.clinicName,
     clinicPhone: source.clinicPhone,
+    patientName: source.patientDisplayName,
+    patientAge: source.patientAge,
+    symptoms: source.content.symptoms,
+    symptomDuration: source.content.symptomDuration,
+    diagnosis: source.content.diagnosis,
     approvedAt: source.approvedAt,
     localized,
     qrDataUrl,

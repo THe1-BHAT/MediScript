@@ -33,6 +33,10 @@ export type UncertainField = z.infer<typeof UncertainFieldSchema>;
 
 export const PrescriptionContentSchema = z.object({
   patientId: z.string().optional(),
+  symptoms: z.array(z.string()).default([]),
+  symptomDuration: z.string().default(""),
+  medicalHistory: z.string().default(""),
+  diagnosis: z.string().default(""),
   medications: z.array(MedicationItemSchema).min(1),
   precautions: z.array(z.string()).default([]),
   followUp: z.string().default(""),

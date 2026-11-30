@@ -16,7 +16,11 @@ function mockExtract(transcript: string): { draft: PrescriptionContent; uncertai
     : [{ path: "medications[0]", reason: "Mock extraction does not infer medication details. Review every medication and field from the transcript." }];
   const followUp = /follow\s*up[^.\n]*/i.exec(transcript)?.[0] ?? "";
   const precautionText = /(?:precautions?:|avoid\s+)[^.\n]*/i.exec(transcript)?.[0] ?? "";
-  const draft = PrescriptionContentSchema.parse({ patient: { displayName: "Demo patient", preferredLanguage: "en" }, medications, precautions: precautionText ? [precautionText.replace(/^precautions?:\s*/i, "")] : [], followUp });
+  const symptomKeywords = ["headache", "fever", "cough", "cold", "body ache", "sore throat", "nausea", "vomiting", "pain"].filter((s) => text.includes(s));
+  const symptomDuration = /(?:for\s+(?:the\s+past\s+)?\d+\s*(?:day|days|week|weeks))/i.exec(transcript)?.[0] ?? "";
+  const diagnosis = /(?:diagnosis|diagnosed\s+with)\s*:\s*([^.\n]+)/i.exec(transcript)?.[1]?.trim() ?? "";
+  const medicalHistory = /(?:history|past\s+history)\s*:\s*([^.\n]+)/i.exec(transcript)?.[1]?.trim() ?? "";
+  const draft = PrescriptionContentSchema.parse({ patient: { displayName: "Demo patient", preferredLanguage: "en" }, symptoms: symptomKeywords.map((s) => s[0].toUpperCase() + s.slice(1)), symptomDuration, medicalHistory, diagnosis, medications, precautions: precautionText ? [precautionText.replace(/^precautions?:\s*/i, "")] : [], followUp });
   return { draft, uncertainFields };
 }
 
@@ -31,7 +35,7 @@ export async function extractPrescription(transcript: string, patient?: Partial<
     model: process.env.OPENAI_LLM_MODEL ?? "gpt-4.1-mini",
     response_format: { type: "json_object" }, temperature: 0,
     messages: [
-      { role: "system", content: "Extract only explicit facts from clinician dictation into JSON: {draft: PrescriptionContent, uncertainFields: [{path,reason,confidence?}]}. Do not diagnose, recommend, infer missing doses/frequencies/durations, or add medicines. Use empty strings for absent medication fields and flag each missing/ambiguous field. Keep clinicianNotes private. Use only provided patient details; preferredLanguage must be en, hi, or kn." },
+      { role: "system", content: "Extract only explicit facts from clinician-patient consultation into JSON: {draft: PrescriptionContent, uncertainFields: [{path,reason,confidence?}]}. Extract symptoms, symptomDuration, medicalHistory, and doctor-stated diagnosis if discussed. Distinguish between medicines merely mentioned in conversation vs. medicines actually prescribed by the doctor. Never independently diagnose or recommend medicines, and never infer missing doses/frequencies/durations. Use empty strings for absent fields and flag each missing/ambiguous field. Keep clinicianNotes private." },
       { role: "user", content: JSON.stringify({ transcript, patient }) },
     ],
   });

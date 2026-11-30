@@ -136,12 +136,26 @@ function extractMock(transcript: string, patientId?: string): ExtractionResult {
 
   const precautions = extractPrecautions(transcript);
   const followUp = extractFollowUp(transcript);
+  const lower = transcript.toLowerCase();
+  const symptoms = ["headache", "fever", "cough", "cold", "body ache", "sore throat", "nausea", "vomiting", "pain"]
+    .filter((s) => lower.includes(s))
+    .map(capitalize);
+  const symptomDuration =
+    transcript.match(/(?:for\s+(?:the\s+past\s+)?\d+\s*(?:day|days|week|weeks))/i)?.[0] ?? "";
+  const diagnosis =
+    transcript.match(/(?:diagnosis|diagnosed\s+with)\s*:\s*([^.\n]+)/i)?.[1]?.trim() ?? "";
+  const medicalHistory =
+    transcript.match(/(?:history|past\s+history)\s*:\s*([^.\n]+)/i)?.[1]?.trim() ?? "";
 
   return enforceSafetyUncertainty({
     status: uncertainFields.length > 0 ? "needs_review" : "draft",
     uncertainFields,
     draft: {
       patientId,
+      symptoms,
+      symptomDuration,
+      medicalHistory,
+      diagnosis,
       medications,
       precautions,
       followUp,

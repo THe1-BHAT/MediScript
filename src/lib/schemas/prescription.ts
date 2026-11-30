@@ -14,6 +14,10 @@ export const MedicationSchema = z.object({
 export const PrescriptionContentSchema = z.object({
   patientId: z.string().optional(),
   patient: z.object({ displayName: z.string().default("Demo patient"), age: z.number().int().min(0).max(130).optional(), preferredLanguage: LanguageSchema.default("en") }),
+  symptoms: z.array(z.string()).default([]),
+  symptomDuration: z.string().default(""),
+  medicalHistory: z.string().default(""),
+  diagnosis: z.string().default(""),
   medications: z.array(MedicationSchema).default([]),
   precautions: z.array(z.string()).default([]), followUp: z.string().default(""), clinicianNotes: z.string().default(""),
 });

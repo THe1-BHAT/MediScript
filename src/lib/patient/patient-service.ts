@@ -9,7 +9,11 @@ export interface ApprovedPatientSource {
   prescriptionId?: string;
   prescriptionVersionId: string;
   patientDisplayName: string;
+  patientAge?: number | null;
   doctorName: string;
+  qualification?: string | null;
+  registrationNumber?: string | null;
+  signature?: string | null;
   clinicName: string;
   clinicPhone: string;
   approvedAt: string;
@@ -35,8 +39,12 @@ export async function resolveApprovedPrescriptionByToken(
       isDemo: true,
       prescriptionVersionId: "ver_demo_01",
       patientDisplayName: "Ramesh K.",
+      patientAge: 64,
       doctorName: "Dr. Ananya Rao",
-      clinicName: "Bengaluru Community Clinic",
+      qualification: "MBBS, MD (General Medicine)",
+      registrationNumber: "KMC-48210",
+      signature: "Dr. Ananya Rao",
+      clinicName: "City Care Hospital",
       clinicPhone: "+91-80-0000-0000",
       approvedAt: "2026-11-30T06:50:00.000Z",
       content: DEMO_APPROVED_PRESCRIPTION,
@@ -51,8 +59,17 @@ export async function resolveApprovedPrescriptionByToken(
   const rx = await db.prescription.findUnique({
     where: { id: share.prescriptionId },
     select: {
-      patient: { select: { displayName: true } },
-      doctor: { select: { name: true, clinicName: true, clinicPhone: true } },
+      patient: { select: { displayName: true, age: true } },
+      doctor: {
+        select: {
+          name: true,
+          clinicName: true,
+          clinicPhone: true,
+          qualification: true,
+          registrationNumber: true,
+          signature: true,
+        },
+      },
       approvedVersion: { select: { approvedAt: true } },
     },
   });
@@ -63,7 +80,11 @@ export async function resolveApprovedPrescriptionByToken(
     prescriptionId: share.prescriptionId,
     prescriptionVersionId: share.prescriptionVersionId,
     patientDisplayName: rx?.patient?.displayName ?? "Patient",
+    patientAge: rx?.patient?.age ?? null,
     doctorName: rx?.doctor?.name ?? "Clinician",
+    qualification: rx?.doctor?.qualification ?? null,
+    registrationNumber: rx?.doctor?.registrationNumber ?? null,
+    signature: rx?.doctor?.signature ?? rx?.doctor?.name ?? null,
     clinicName: rx?.doctor?.clinicName ?? "MediScript Clinic",
     clinicPhone: rx?.doctor?.clinicPhone ?? "+91-80-0000-0000",
     approvedAt: (rx?.approvedVersion?.approvedAt ?? new Date()).toISOString(),
