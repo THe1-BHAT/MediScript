@@ -45,7 +45,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const tokenHash = createHash("sha256").update(rawToken).digest("hex");
   const ttlDays = Math.max(1, Math.min(30, Number(process.env.SHARE_LINK_TTL_DAYS ?? 7)));
   const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
-  const baseUrl = process.env.APP_BASE_URL ?? process.env.AUTH_URL ?? new URL(_request.url).origin;
+  const baseUrl = process.env.APP_BASE_URL ?? process.env.AUTH_URL ?? new URL(request.url).origin;
   const patientUrl = `${baseUrl.replace(/\/$/, "")}/p/${rawToken}`;
   const qrDataUrl = await QRCode.toDataURL(patientUrl, { errorCorrectionLevel: "M", margin: 2, width: 280 });
   const share = await db.$transaction(async (tx) => {
