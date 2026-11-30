@@ -1,6 +1,5 @@
 # MediScript AI — Architecture
 
-**Event:** Wispr × Scaler Hackathon  
 **Stack:** Next.js App Router (TypeScript, Node runtime) · PostgreSQL 15+ / Prisma · Auth.js · Local private file storage · Modular AI adapters. See [Implementation Decisions](Implementation-Decisions.md) for pinned versions, providers, env keys, schemas, and fixture.
 
 ---
@@ -10,7 +9,7 @@
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                        DOCTOR WORKSPACE (/doctor/*)                     │
-│  Wispr Flow OS Dictation ─▶ Transcript Box / Audio Upload               │
+│  Voice Dictation ─────────▶ Transcript Box / Audio Upload               │
 │  Prescription Editor ◀─▶ Approval Gate ─▶ QR / PDF / Clarification Queue│
 └──────────────────────────────────┬──────────────────────────────────────┘
                                    │ HTTPS + Clinician Auth (JWT/Session)
@@ -45,7 +44,7 @@
 ## 2. Core Components
 
 ### 2.1 Web Application (Next.js + TypeScript)
-- **Doctor Routes (`/doctor/*`):** Protected by clinician authentication. Includes Dashboard, New Consultation (Wispr Flow dictation + audio fallback), Prescription Review & Approval, Share/QR modal, and Clarification Queue.
+- **Doctor Routes (`/doctor/*`):** Protected by clinician authentication. Includes Dashboard, New Consultation (voice dictation + audio upload), Prescription Review & Approval, Share/QR modal, and Clarification Queue.
 - **Patient Routes (`/p/[token]`):** Public, mobile-first, zero-login routes gated strictly by a valid, unexpired, unrevoked share token. Supports English, Hindi (`hi`), and Kannada (`kn`).
 
 ### 2.2 API & Domain Layer
@@ -66,20 +65,20 @@ Every AI capability sits behind a typed TypeScript interface so live providers c
 
 | Adapter | Responsibility | Live Provider Options | Mock Behavior |
 |---|---|---|---|
-| **STT Adapter** | Audio → transcript (fallback when Wispr Flow is not used directly) | OpenAI Audio Transcriptions (`whisper-1`) | Returns pre-seeded consultation or teach-back transcripts |
-| **Extraction Adapter** | Consultation transcript → structured `PrescriptionContent` + field-level `uncertainFields[]` | OpenAI Chat Completions JSON mode (`gpt-4.1-mini`), Zod-validated | Deterministic fixture parser with deliberate missing-field test cases |
+| **STT Adapter** | Audio → transcript (consultation & teach-back audio) | OpenAI Audio Transcriptions (`whisper-1`) | Returns pre-seeded consultation or teach-back transcripts |
+| **Extraction Adapter** | Consultation transcript → structured `PrescriptionContent` + field-level `uncertainFields[]` | OpenAI Chat Completions JSON mode (`gpt-4.1-mini`), Zod-validated | Deterministic regex/fixture parser with deliberate missing-field test cases |
 | **Simplification & Translation Adapter** | Approved `PrescriptionContent` → plain-language EN, HI, KN strings | OpenAI Chat Completions JSON mode (`gpt-4.1-mini`), Zod-validated | Pre-verified EN/HI/KN templates for demo prescriptions |
-| **TTS Adapter** | Plain-language EN/HI/KN text → audio clips | OpenAI Audio Speech (`gpt-4o-mini-tts`); browser speech synthesis fallback | Fixture audio or browser speech synthesis |
-| **Teach-Back Comparison Adapter** | Approved version + patient transcript → `understood \| needs_clarification \| unable_to_assess` + `ClarificationItem[]` | OpenAI Chat Completions JSON mode (`gpt-4.1-mini`), strict Zod validation | Rule-based fixture comparator detecting frequency/dose/duration mismatches |
+| **TTS Adapter** | Plain-language EN/HI/KN text → audio clips | OpenAI Audio Speech (`gpt-4o-mini-tts`); browser `speechSynthesis` fallback | Fixture audio or browser speech synthesis |
+| **Teach-Back Comparison Adapter** | Approved version + patient transcript → `understood \| needs_clarification \| unable_to_assess` + `ClarificationItem[]` | OpenAI Chat Completions JSON mode (`gpt-4.1-mini`), strict Zod validation | Rule-based + fixture comparator detecting frequency/dose/duration mismatches |
 
 ---
 
-## 3. Wispr Flow Integration Architecture
+## 3. Voice Dictation Input Architecture
 
-**Wispr Flow** operates as the primary clinician voice-input layer:
-- **Zero-friction dictation:** When the doctor focuses the consultation transcript textarea in `/doctor/consultations/new`, Wispr Flow streams clean, punctuated clinical text directly into the field—handling Indian English accents and medical terms naturally.
-- **Audio fallback:** Alongside the Wispr-ready textarea, a **Record / Upload Audio** control sends audio to `POST /api/consultations/transcribe` (STT Adapter) for environments where Wispr Flow isn't running.
-- **Same downstream pipeline:** Both Wispr Flow text and STT-transcribed audio feed into `POST /api/prescriptions/draft` identically.
+Voice dictation operates as the primary clinician input layer:
+- **Direct dictation:** When the doctor focuses the consultation transcript textarea in `/doctor/consultations/new`, spoken clinical notes stream into the field as clean text.
+- **Audio recording/upload:** Alongside the transcript textarea, a **Record / Upload Audio** control sends audio to `POST /api/consultations/transcribe` (STT Adapter).
+- **Same downstream pipeline:** Both live dictated text and STT-transcribed audio feed into `POST /api/prescriptions/draft` identically.
 
 ---
 
