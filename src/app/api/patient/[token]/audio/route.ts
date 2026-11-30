@@ -48,6 +48,7 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": tts.mimeType,
+      "X-TTS-Provider": tts.provider,
       "Cache-Control": "private, max-age=300",
     },
   });

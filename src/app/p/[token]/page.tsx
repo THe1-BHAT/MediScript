@@ -243,7 +243,31 @@ export default function PatientPage({
     setPlayingId(null);
   }
 
-  function speakText(id: string, text: string, fallbackAudioUrl?: string) {
+  function pickBestBrowserVoice(langTag: string): SpeechSynthesisVoice | null {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return null;
+    }
+    const voices = window.speechSynthesis.getVoices();
+    const langPrefix = langTag.split("-")[0].toLowerCase();
+    const matching = voices.filter((v) =>
+      v.lang.toLowerCase().startsWith(langPrefix)
+    );
+    const pool = matching.length > 0 ? matching : voices;
+
+    // Prefer neural/natural/Google/Enhanced voices over basic robotic system voices
+    const preferred = pool.find((v) =>
+      /natural|neural|google|enhanced|premium|samantha|rishi|veena|lekha/i.test(
+        v.name
+      )
+    );
+    return preferred ?? pool[0] ?? null;
+  }
+
+  async function speakText(
+    id: string,
+    text: string,
+    fallbackAudioUrl?: string
+  ) {
     if (playingId === id) {
       stopAudio();
       return;
@@ -251,21 +275,48 @@ export default function PatientPage({
     stopAudio();
     setPlayingId(id);
 
+    // 1. Try natural server TTS first (Sarvam / OpenAI) when configured
+    if (fallbackAudioUrl && audioRef.current) {
+      try {
+        const res = await fetch(fallbackAudioUrl);
+        const provider = res.headers.get("X-TTS-Provider");
+        if (res.ok && provider && provider !== "mock") {
+          const blob = await res.blob();
+          const objectUrl = URL.createObjectURL(blob);
+          audioRef.current.src = objectUrl;
+          audioRef.current.onended = () => {
+            URL.revokeObjectURL(objectUrl);
+            setPlayingId(null);
+          };
+          audioRef.current.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            setPlayingId(null);
+          };
+          await audioRef.current.play();
+          return;
+        }
+      } catch {
+        // Fall through to browser speechSynthesis
+      }
+    }
+
+    // 2. Fallback to browser speechSynthesis with best available natural voice
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang =
+      const targetLang =
         language === "hi" ? "hi-IN" : language === "kn" ? "kn-IN" : "en-IN";
-      utterance.rate = 0.92;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = targetLang;
+      const bestVoice = pickBestBrowserVoice(targetLang);
+      if (bestVoice) utterance.voice = bestVoice;
+      utterance.rate = 0.95;
+      utterance.pitch = 1.0;
       utterance.onend = () => setPlayingId(null);
       utterance.onerror = () => setPlayingId(null);
       window.speechSynthesis.speak(utterance);
       return;
     }
-    if (fallbackAudioUrl && audioRef.current) {
-      audioRef.current.src = fallbackAudioUrl;
-      audioRef.current.onended = () => setPlayingId(null);
-      void audioRef.current.play();
-    }
+
+    setPlayingId(null);
   }
 
   async function startVoiceRecording() {
@@ -530,6 +581,13 @@ export default function PatientPage({
                 >
                   📄 {copy.downloadPdf}
                 </a>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="min-h-[52px] shrink-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-lg font-semibold text-[#1E3A5F] hover:bg-slate-50"
+                >
+                  🖨️
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowQr(true)}
