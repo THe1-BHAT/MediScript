@@ -8,6 +8,11 @@ export const DEMO_CONSULTATION_TRANSCRIPT =
 
 export const DEMO_APPROVED_PRESCRIPTION: PrescriptionContent = {
   patientId: "pat_demo_01",
+  symptoms: "Fever and seasonal allergic rhinitis",
+  symptomDuration: "2 days",
+  medicalHistory: "No chronic conditions reported",
+  allergies: [],
+  diagnosis: "Acute viral upper respiratory symptoms",
   medications: [
     {
       name: "Paracetamol",

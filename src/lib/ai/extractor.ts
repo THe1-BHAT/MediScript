@@ -136,12 +136,23 @@ function extractMock(transcript: string, patientId?: string): ExtractionResult {
 
   const precautions = extractPrecautions(transcript);
   const followUp = extractFollowUp(transcript);
+  const symptoms = /(?:symptoms?|complains?\s+of|presenting\s+with)\s*:?\s*([^.\n]+)/i.exec(transcript)?.[1]?.trim() ?? "";
+  const symptomDuration = /(?:since|for\s+the\s+past)\s+(\d+\s*(?:day|days|week|weeks|month|months))/i.exec(transcript)?.[1]?.trim() ?? "";
+  const medicalHistory = /(?:history\s+of|known\s+case\s+of)\s*:?\s*([^.\n]+)/i.exec(transcript)?.[1]?.trim() ?? "";
+  const allergyMatch = /(?:allerg(?:y|ies|ic)\s*(?:to)?)\s*:?\s*([^.\n]+)/i.exec(transcript)?.[1]?.trim();
+  const allergies = allergyMatch ? allergyMatch.split(/,|and/i).map((a) => a.trim()).filter(Boolean) : [];
+  const diagnosis = /(?:diagnosis|diagnosed\s+with|impression)\s*:?\s*([^.\n]+)/i.exec(transcript)?.[1]?.trim() ?? "";
 
   return enforceSafetyUncertainty({
     status: uncertainFields.length > 0 ? "needs_review" : "draft",
     uncertainFields,
     draft: {
       patientId,
+      symptoms,
+      symptomDuration,
+      medicalHistory,
+      allergies,
+      diagnosis,
       medications,
       precautions,
       followUp,
