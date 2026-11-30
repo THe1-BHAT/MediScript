@@ -44,6 +44,7 @@ Conventional AI medical scribes stop at clinical documentation. MediScript AI cl
 | [Database Design](Database.md) | PostgreSQL schema, column types, constraints, indexes, relationships, and data lifecycle rules |
 | [API Design](Apidesign.md) | REST endpoints, auth model, JSON schemas, status enums, validation, and error contracts |
 | [Implementation Plan](implementations.md) | 3-builder team split, integration order, Wispr Flow demo setup, test cases, and demo script |
+| [Implementation Decisions](Implementation-Decisions.md) | Pinned stack/providers/storage, environment template, copy-ready Zod contracts, and synthetic `rx_demo_01` fixture |
 
 ---
 
