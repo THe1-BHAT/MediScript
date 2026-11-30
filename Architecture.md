@@ -1,6 +1,5 @@
 # MediScript AI — Architecture
 
-**Event:** Wispr × Scaler Hackathon  
 **Stack Target:** Next.js (App Router, TypeScript) · Node/Next API Routes · PostgreSQL · Object Storage (S3/Supabase/Local) · Modular AI Adapters
 
 ---
@@ -10,7 +9,7 @@
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                        DOCTOR WORKSPACE (/doctor/*)                     │
-│  Wispr Flow OS Dictation ─▶ Transcript Box / Audio Upload               │
+│  Voice Dictation ─────────▶ Transcript Box / Audio Upload               │
 │  Prescription Editor ◀─▶ Approval Gate ─▶ QR / PDF / Clarification Queue│
 └──────────────────────────────────┬──────────────────────────────────────┘
                                    │ HTTPS + Clinician Auth (JWT/Session)
@@ -45,7 +44,7 @@
 ## 2. Core Components
 
 ### 2.1 Web Application (Next.js + TypeScript)
-- **Doctor Routes (`/doctor/*`):** Protected by clinician authentication. Includes Dashboard, New Consultation (Wispr Flow dictation + audio fallback), Prescription Review & Approval, Share/QR modal, and Clarification Queue.
+- **Doctor Routes (`/doctor/*`):** Protected by clinician authentication. Includes Dashboard, New Consultation (voice dictation + audio upload), Prescription Review & Approval, Share/QR modal, and Clarification Queue.
 - **Patient Routes (`/p/[token]`):** Public, mobile-first, zero-login routes gated strictly by a valid, unexpired, unrevoked share token. Supports English, Hindi (`hi`), and Kannada (`kn`).
 
 ### 2.2 API & Domain Layer
@@ -66,7 +65,7 @@ Every AI capability sits behind a typed TypeScript interface so live providers c
 
 | Adapter | Responsibility | Live Provider Options | Mock Behavior |
 |---|---|---|---|
-| **STT Adapter** | Audio → transcript + word/segment confidence (fallback when Wispr Flow is not used directly) | OpenAI Whisper / Sarvam AI / Google STT | Returns pre-seeded consultation or teach-back transcripts |
+| **STT Adapter** | Audio → transcript + word/segment confidence (consultation & teach-back audio) | OpenAI Whisper / Sarvam AI / Google STT | Returns pre-seeded consultation or teach-back transcripts |
 | **Extraction Adapter** | Consultation transcript → structured `PrescriptionContent` + field-level `uncertainFields[]` | OpenAI / Gemini structured JSON output | Deterministic regex/fixture parser with deliberate missing-field test cases |
 | **Simplification & Translation Adapter** | Approved `PrescriptionContent` → plain-language EN, HI, KN strings | LLM / Bhashini / Google Translate + clinical glossary | Pre-verified EN/HI/KN templates for demo prescriptions |
 | **TTS Adapter** | Plain-language EN/HI/KN text → MP3/WAV audio clips | Google Cloud TTS / Sarvam Bulbul / ElevenLabs (or browser `speechSynthesis` fallback) | Pre-recorded or synthesized fixture audio + Web Speech API fallback |
@@ -74,12 +73,12 @@ Every AI capability sits behind a typed TypeScript interface so live providers c
 
 ---
 
-## 3. Wispr Flow Integration Architecture
+## 3. Voice Dictation Input Architecture
 
-**Wispr Flow** operates as the primary clinician voice-input layer:
-- **Zero-friction dictation:** When the doctor focuses the consultation transcript textarea in `/doctor/consultations/new`, Wispr Flow streams clean, punctuated clinical text directly into the field—handling Indian English accents and medical terms naturally.
-- **Audio fallback:** Alongside the Wispr-ready textarea, a **Record / Upload Audio** control sends audio to `POST /api/consultations/transcribe` (STT Adapter) for environments where Wispr Flow isn't running.
-- **Same downstream pipeline:** Both Wispr Flow text and STT-transcribed audio feed into `POST /api/prescriptions/draft` identically.
+Voice dictation operates as the primary clinician input layer:
+- **Direct dictation:** When the doctor focuses the consultation transcript textarea in `/doctor/consultations/new`, spoken clinical notes stream into the field as clean text.
+- **Audio recording/upload:** Alongside the transcript textarea, a **Record / Upload Audio** control sends audio to `POST /api/consultations/transcribe` (STT Adapter).
+- **Same downstream pipeline:** Both live dictated text and STT-transcribed audio feed into `POST /api/prescriptions/draft` identically.
 
 ---
 

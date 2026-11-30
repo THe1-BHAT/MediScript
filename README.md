@@ -2,9 +2,9 @@
 
 **Beyond prescriptions. Towards understanding.**
 
-> Built for the **Wispr × Scaler Hackathon** — Theme: **Healthcare Access**
+**Theme:** Healthcare Access
 
-MediScript AI is a multilingual, voice-first healthcare communication assistant designed for busy hospitals, private clinics, and rural healthcare centres in India. It uses **Wispr Flow** to help doctors naturally dictate consultation notes into structured, doctor-approved digital prescriptions, then bridges the comprehension gap for patients—especially elderly and limited-literacy patients—by delivering plain-language instructions, audio prescriptions, downloadable PDFs, QR links, and voice-based teach-back verification in **English**, **Hindi (हिन्दी)**, and **Kannada (ಕನ್ನಡ)**.
+MediScript AI is a multilingual, voice-first healthcare communication assistant designed for busy hospitals, private clinics, and rural healthcare centres in India. It enables doctors to naturally dictate consultation notes using voice into structured, doctor-approved digital prescriptions, then bridges the comprehension gap for patients—especially elderly and limited-literacy patients—by delivering plain-language instructions, audio prescriptions, downloadable PDFs, QR links, and voice-based teach-back verification in **English**, **Hindi (हिन्दी)**, and **Kannada (ಕನ್ನಡ)**.
 
 MediScript AI is a **closed-loop communication and documentation aid**—not a diagnostic or prescribing engine.
 
@@ -14,7 +14,7 @@ MediScript AI is a **closed-loop communication and documentation aid**—not a d
 
 Conventional AI medical scribes stop at clinical documentation. MediScript AI closes the loop between clinician and patient:
 
-1. **Voice-powered documentation (Wispr Flow):** Doctors dictate naturally; spoken notes become structured prescription drafts with uncertain/missing fields visibly highlighted.
+1. **Voice-powered documentation:** Doctors dictate naturally; spoken notes become structured prescription drafts with uncertain/missing fields visibly highlighted.
 2. **Doctor-in-the-loop safety gate:** The doctor reviews, edits, and explicitly approves an immutable prescription version before anything reaches the patient.
 3. **Multilingual & audio-first patient access:** Approved instructions are simplified and rendered in English, Hindi, and Kannada with spoken audio playback, downloadable PDF, and QR code access.
 4. **Voice-based comprehension verification (Teach-Back):** Patients explain their understanding in their own words; AI compares their response strictly against the doctor-approved plan.
@@ -24,7 +24,7 @@ Conventional AI medical scribes stop at clinical documentation. MediScript AI cl
 
 ## Core Journey (Closed-Loop Flow)
 
-1. **Dictate:** Doctor opens a consultation and dictates naturally using **Wispr Flow** (or uploads/records consultation audio as a fallback).
+1. **Dictate:** Doctor opens a consultation and dictates naturally using voice dictation (or uploads/records consultation audio).
 2. **Extract:** System parses the transcript into a structured **draft** prescription and marks any uncertain or missing fields (e.g., missing duration or ambiguous dosage).
 3. **Verify & Approve:** Doctor edits any field, resolves missing-field warnings, and clicks **Approve** to lock an immutable prescription version.
 4. **Generate Patient Package:** System derives plain-language instructions, localized translations (EN/HI/KN), audio (TTS), a printable PDF, and an expiring, revocable QR/share link exclusively from the approved version.
@@ -38,12 +38,12 @@ Conventional AI medical scribes stop at clinical documentation. MediScript AI cl
 
 | Document | Purpose |
 |---|---|
-| [Requirements](requirements.md) | Functional, Wispr Flow, multilingual, safety, non-functional, and acceptance requirements |
-| [Architecture](Architecture.md) | System components, Wispr Flow & AI adapter pipeline, trust boundaries, state machine, security |
+| [Requirements](requirements.md) | Functional, voice dictation, multilingual, safety, non-functional, and acceptance requirements |
+| [Architecture](Architecture.md) | System components, voice/AI adapter pipeline, trust boundaries, state machine, security |
 | [Product Design](Design.md) | Screen-by-screen UX flows, low-literacy & accessibility standards, design tokens, copy guidelines |
 | [Database Design](Database.md) | PostgreSQL schema, column types, constraints, indexes, relationships, and data lifecycle rules |
 | [API Design](Apidesign.md) | REST endpoints, auth model, JSON schemas, status enums, validation, and error contracts |
-| [Implementation Plan](implementations.md) | 3-builder team split, integration order, Wispr Flow demo setup, test cases, and demo script |
+| [Implementation Plan](implementations.md) | 3-builder team split, integration order, voice dictation demo setup, test cases, and demo script |
 
 ---
 

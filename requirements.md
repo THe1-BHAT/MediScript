@@ -1,6 +1,5 @@
 # MediScript AI — Requirements
 
-**Event:** Wispr × Scaler Hackathon  
 **Theme:** Healthcare Access  
 **Tagline:** *Beyond prescriptions. Towards understanding.*
 
@@ -10,7 +9,7 @@
 
 In India's busy hospitals, private clinics, and rural healthcare centres, clinicians spend significant time manually writing prescriptions, while patients—especially elderly individuals and those with limited literacy—often leave without understanding their dosage, timing, duration, precautions, or follow-up plan. Linguistic diversity and handwritten or jargon-heavy prescriptions compound medication errors and poor adherence.
 
-MediScript AI transforms clinician dictation (powered by **Wispr Flow**) into a doctor-approved digital prescription, then enables patients or caregivers to **read, listen to, download, and verbally explain back** their treatment plan in **English**, **Hindi (हिन्दी)**, or **Kannada (ಕನ್ನಡ)**.
+MediScript AI transforms clinician voice dictation into a doctor-approved digital prescription, then enables patients or caregivers to **read, listen to, download, and verbally explain back** their treatment plan in **English**, **Hindi (हिन्दी)**, or **Kannada (ಕನ್ನಡ)**.
 
 ---
 
@@ -18,7 +17,7 @@ MediScript AI transforms clinician dictation (powered by **Wispr Flow**) into a 
 
 | Persona | Description | Primary Needs |
 |---|---|---|
-| **Doctor / Clinician** | Physicians in clinics, hospitals, or rural PHCs | Fast voice-first prescription drafting via Wispr Flow; clear review of missing/ambiguous fields; one-click approval; lightweight clarification queue |
+| **Doctor / Clinician** | Physicians in clinics, hospitals, or rural PHCs | Fast voice-first prescription drafting; clear review of missing/ambiguous fields; one-click approval; lightweight clarification queue |
 | **Patient / Caregiver** | Elderly patients, low-literacy patients, or family caregivers | No-login QR/link access; large, calm UI in EN/HI/KN; audio-first playback; simple voice teach-back to confirm understanding |
 | **Administrator (Post-MVP)** | Clinic/hospital operations lead | Clinician onboarding, audit log review, data retention policies |
 
@@ -26,9 +25,9 @@ MediScript AI transforms clinician dictation (powered by **Wispr Flow**) into a 
 
 ## 3. Functional Requirements
 
-### FR-1: Voice-Powered Consultation Documentation (Wispr Flow)
-- **FR-1.1:** Doctors can dictate consultation notes directly into the consultation transcript input using **Wispr Flow** (OS-level voice dictation) with zero extra setup.
-- **FR-1.2:** Doctors can also record audio in-browser or upload/load a sample consultation audio/transcript as a fallback for environments without Wispr Flow active.
+### FR-1: Voice-Powered Consultation Documentation
+- **FR-1.1:** Doctors can dictate consultation notes directly into the consultation transcript input using voice dictation.
+- **FR-1.2:** Doctors can also record audio in-browser or upload/load a sample consultation audio/transcript for consultation capture.
 - **FR-1.3:** The consultation transcript remains visible and editable before and during draft extraction.
 
 ### FR-2: Structured Prescription Extraction & Uncertainty Marking

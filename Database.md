@@ -67,8 +67,8 @@ patients
 | `id` | `UUID` | `PK, DEFAULT gen_random_uuid()` | |
 | `patient_id` | `UUID` | `FK -> patients.id, NOT NULL` | |
 | `doctor_id` | `UUID` | `FK -> users.id, NOT NULL` | |
-| `input_mode` | `TEXT` | `NOT NULL DEFAULT 'wispr_flow'` | `wispr_flow`, `audio_upload`, `sample` |
-| `transcript` | `TEXT` | `NOT NULL DEFAULT ''` | Raw Wispr Flow or STT transcript |
+| `input_mode` | `TEXT` | `NOT NULL DEFAULT 'voice_dictation'` | `voice_dictation`, `audio_upload`, `sample` |
+| `transcript` | `TEXT` | `NOT NULL DEFAULT ''` | Raw voice dictation or STT transcript |
 | `stt_confidence` | `NUMERIC(4,3)` | `NULL` | Optional overall STT confidence |
 | `audio_storage_key` | `TEXT` | `NULL` | Opaque object storage key (if audio uploaded) |
 | `status` | `consultation_status` | `NOT NULL DEFAULT 'dictating'` | |

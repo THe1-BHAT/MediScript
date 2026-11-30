@@ -1,6 +1,5 @@
 # MediScript AI — Product & UX Design
 
-**Event:** Wispr × Scaler Hackathon  
 **Design Goal:** Effortless voice-first speed for busy Indian clinicians; calm, audio-first clarity for elderly and low-literacy patients in English, Hindi, and Kannada.
 
 ---
@@ -52,8 +51,8 @@
 
 ### Screen D2: Dictate Consultation (`/doctor/consultations/new`)
 - **Patient Mini-Header:** Optional de-identified `Display Name`, `Age`, and `Preferred Language` (`en` | `hi` | `kn`).
-- **Wispr Flow Dictation Zone:**
-  - Large, auto-focused transcript textarea with clear badge: *"Ready for Wispr Flow dictation — press your Wispr shortcut and speak naturally."*
+- **Voice Dictation Zone:**
+  - Large, auto-focused transcript textarea with clear badge: *"Ready for voice dictation — speak naturally or record/upload audio."*
   - Sample consultation quick-load pills (e.g., *"Load Fever & Cough Sample"*, *"Load Diabetes Follow-up Sample"*) for fast hackathon demos.
   - Secondary **Record / Upload Audio** button as STT fallback.
 - **Primary CTA:** `Extract Prescription Draft →`
