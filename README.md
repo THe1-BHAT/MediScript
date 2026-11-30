@@ -61,10 +61,16 @@ The seed creates a synthetic clinician account using `DEMO_DOCTOR_EMAIL` and `DE
 
 The app uses Prisma with standard PostgreSQL, so Supabase can host the database without changing the app's Auth.js clinician login. Create a Supabase project, open **Connect**, and copy its **Session pooler** connection string (port `5432`). Use the pooler string for this long-running Render web service; do not use the Supabase API keys here.
 
-In Render, set `DATABASE_URL` to that connection string. Then run `npm run db:setup` before starting the web service; this applies all Prisma migrations and seeds the demo clinician and sample prescription. On paid Render services, set `npm run db:setup` as the **Pre-Deploy Command**. On the Free plan, use this Build Command so the database is initialized during deployment:
+In Render, set `DATABASE_URL` to that connection string. Then run `npm run db:setup` before starting the web service; this applies all Prisma migrations and seeds the demo clinician and sample prescription. The Prisma CLI and `tsx` seeder are dev dependencies, so explicitly include them during the build. On paid Render services, use this Build Command and set `npm run db:setup` as the **Pre-Deploy Command**:
 
 ```bash
-npm ci && npx prisma generate && npm run db:setup && npm run build
+npm ci --include=dev && npx prisma generate && npm run build
+```
+
+On the Free plan, which doesn't provide a Pre-Deploy Command, use this Build Command instead:
+
+```bash
+npm ci --include=dev && npx prisma generate && npm run db:setup && npm run build
 ```
 
 The seeded demo login defaults to `doctor@mediscript.local` / `Demo-MediScript-2026!`; set `DEMO_DOCTOR_EMAIL` and `DEMO_DOCTOR_PASSWORD` in Render to values you choose before deploying. The seed uses upserts, so rerunning setup is safe and updates the demo password to the configured value. Use only synthetic demo data with this shared demo account. Existing data in a previous Render PostgreSQL database is not copied automatically; this setup initializes a fresh Supabase database.
