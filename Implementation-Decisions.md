@@ -9,8 +9,8 @@ These choices resolve the stack and shared-contract questions for the hackathon 
 | Web/API | Next.js App Router, TypeScript, Node.js runtime |
 | Database / ORM | PostgreSQL 15+ with Prisma ORM and Prisma Migrate |
 | Validation | Zod; infer TypeScript types from the schemas below |
-| Clinician authentication | Auth.js with Credentials provider and database-backed sessions; bcrypt password hashes. Patient access remains via revocable share tokens. |
-| Live LLM | OpenAI Responses API, `gpt-4.1-mini`, for extraction, translation/simplification, and teach-back classification; validate every structured response with Zod. |
+| Clinician authentication | Auth.js Credentials provider with JWT sessions; clinician accounts and bcrypt password hashes live in PostgreSQL. Patient access remains via revocable share tokens. |
+| Live LLM | OpenAI Chat Completions JSON mode, `gpt-4.1-mini`, for extraction, translation/simplification, and teach-back classification; validate every structured response with Zod. |
 | Live STT | OpenAI Audio Transcriptions API (`whisper-1`) for uploaded/recorded audio. Wispr Flow remains the preferred direct dictation path. |
 | Live TTS | OpenAI Audio Speech API (`gpt-4o-mini-tts`) for English, Hindi, and Kannada; verify language quality in the demo and retain browser speech synthesis as a fallback. |
 | PDF | `@react-pdf/renderer`, generated server-side from the approved version only |

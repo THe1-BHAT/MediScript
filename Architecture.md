@@ -66,10 +66,10 @@ Every AI capability sits behind a typed TypeScript interface so live providers c
 | Adapter | Responsibility | Live Provider Options | Mock Behavior |
 |---|---|---|---|
 | **STT Adapter** | Audio → transcript (consultation & teach-back audio) | OpenAI Audio Transcriptions (`whisper-1`) | Returns pre-seeded consultation or teach-back transcripts |
-| **Extraction Adapter** | Consultation transcript → structured `PrescriptionContent` + field-level `uncertainFields[]` | OpenAI Responses API (`gpt-4.1-mini`), Zod-validated | Deterministic regex/fixture parser with deliberate missing-field test cases |
-| **Simplification & Translation Adapter** | Approved `PrescriptionContent` → plain-language EN, HI, KN strings | OpenAI Responses API (`gpt-4.1-mini`), Zod-validated | Pre-verified EN/HI/KN templates for demo prescriptions |
+| **Extraction Adapter** | Consultation transcript → structured `PrescriptionContent` + field-level `uncertainFields[]` | OpenAI Chat Completions JSON mode (`gpt-4.1-mini`), Zod-validated | Deterministic regex/fixture parser with deliberate missing-field test cases |
+| **Simplification & Translation Adapter** | Approved `PrescriptionContent` → plain-language EN, HI, KN strings | OpenAI Chat Completions JSON mode (`gpt-4.1-mini`), Zod-validated | Pre-verified EN/HI/KN templates for demo prescriptions |
 | **TTS Adapter** | Plain-language EN/HI/KN text → audio clips | OpenAI Audio Speech (`gpt-4o-mini-tts`); browser `speechSynthesis` fallback | Fixture audio or browser speech synthesis |
-| **Teach-Back Comparison Adapter** | Approved version + patient transcript → `understood \| needs_clarification \| unable_to_assess` + `ClarificationItem[]` | OpenAI Responses API (`gpt-4.1-mini`), strict Zod validation | Rule-based + fixture comparator detecting frequency/dose/duration mismatches |
+| **Teach-Back Comparison Adapter** | Approved version + patient transcript → `understood \| needs_clarification \| unable_to_assess` + `ClarificationItem[]` | OpenAI Chat Completions JSON mode (`gpt-4.1-mini`), strict Zod validation | Rule-based + fixture comparator detecting frequency/dose/duration mismatches |
 
 ---
 

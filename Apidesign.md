@@ -7,7 +7,7 @@
 
 ## 1. Authentication & Access Model
 
-Clinician authentication is implemented with Auth.js Credentials provider and database-backed sessions; passwords are stored as bcrypt hashes. The API contract below uses the HTTP-only session cookie. See [Implementation Decisions](Implementation-Decisions.md) for environment variables and provider configuration.
+Clinician authentication uses the Auth.js Credentials provider with JWT sessions in an HTTP-only cookie; clinician accounts are loaded from PostgreSQL and passwords are verified as bcrypt hashes. See [Implementation Decisions](Implementation-Decisions.md) for environment variables and provider configuration.
 
 - **Clinician Endpoints (`/api/auth/*`, `/api/consultations/*`, `/api/prescriptions/*`, `/api/clarifications/*`):** Require authenticated clinician session/JWT (`Authorization: Bearer <token>` or HTTP-only session cookie), except `/api/auth/login`. Unauthenticated requests return `401 Unauthorized`.
 - **Patient Endpoints (`/api/patient/:token*`):** Publicly accessible *only* with a valid, unexpired, unrevoked share token. Invalid/expired/revoked tokens return `404` or `410 Gone` without leaking prescription data.

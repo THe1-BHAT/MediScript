@@ -59,10 +59,16 @@ export default function HomePage() {
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <Link
+              href="/doctor"
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1E3A5F] px-6 py-3 text-base font-bold text-white shadow-xs transition hover:bg-[#162c48] sm:w-auto"
+            >
+              Doctor Workspace →
+            </Link>
+            <Link
               href="/p/demo-token"
               className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-6 py-3 text-base font-bold text-white shadow-xs transition hover:bg-[#0d655e] sm:w-auto"
             >
-              Open Patient Experience (QR Demo) →
+              Patient Experience (QR Demo) →
             </Link>
             <Link
               href="/doctor/clarifications"

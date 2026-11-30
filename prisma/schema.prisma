@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  doctor
+  admin
+}
+
+enum PrescriptionStatus {
+  draft
+  needs_review
+  approved
+  shared
+  clarification_open
+  resolved
+}
+
+enum TeachBackStatus {
+  understood
+  needs_clarification
+  unable_to_assess
+}
+
+enum ArtifactType {
+  pdf
+  audio
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  role         UserRole       @default(doctor)
+  clinicName   String         @default("MediScript Demo Clinic")
+  clinicPhone  String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  consultations Consultation[]
+  prescriptions Prescription[]
+  createdVersions PrescriptionVersion[]
+  auditEvents  AuditEvent[]
+}
+
+model Patient {
+  id                String         @id @default(cuid())
+  displayName       String
+  age               Int?
+  preferredLanguage String         @default("en")
+  consultations     Consultation[]
+  prescriptions     Prescription[]
+  createdAt         DateTime       @default(now())
+}
+
+model Consultation {
+  id            String       @id @default(cuid())
+  doctorId      String
+  patientId     String?
+  transcript    String       @db.Text
+  inputMode     String       @default("wispr_flow")
+  createdAt     DateTime     @default(now())
+  doctor        User         @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  patient       Patient?     @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  prescription  Prescription?
+  @@index([doctorId, createdAt])
+}
+
+model Prescription {
+  id                String              @id @default(cuid())
+  doctorId          String
+  patientId         String?
+  consultationId    String              @unique
+  status            PrescriptionStatus  @default(draft)
+  currentDraftJson  Json
+  uncertainFields   Json                @default("[]")
+  approvedVersionId String?             @unique
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  doctor            User                @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  patient           Patient?            @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  consultation      Consultation        @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  versions          PrescriptionVersion[] @relation("PrescriptionVersions")
+  approvedVersion   PrescriptionVersion? @relation("ApprovedVersion", fields: [approvedVersionId], references: [id], onDelete: SetNull)
+  shareLinks        ShareLink[]
+  teachBackSessions TeachBackSession[]
+  clarificationFlags ClarificationFlag[]
+  auditEvents       AuditEvent[]
+  @@index([doctorId, status, updatedAt])
+}
+
+model PrescriptionVersion {
+  id             String       @id @default(cuid())
+  prescriptionId String
+  versionNumber  Int
+  contentJson    Json
+  approvedAt     DateTime     @default(now())
+  createdById    String
+  prescription   Prescription @relation("PrescriptionVersions", fields: [prescriptionId], references: [id], onDelete: Restrict)
+  approvedByFor  Prescription? @relation("ApprovedVersion")
+  createdBy      User         @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  shareLinks     ShareLink[]
+  artifacts      Artifact[]
+  @@unique([prescriptionId, versionNumber])
+  @@index([prescriptionId, approvedAt])
+}
+
+model ShareLink {
+  id                    String              @id @default(cuid())
+  prescriptionId        String
+  prescriptionVersionId String
+  tokenHash             String              @unique
+  expiresAt             DateTime
+  revokedAt             DateTime?
+  createdAt             DateTime            @default(now())
+  prescription          Prescription        @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+  prescriptionVersion   PrescriptionVersion @relation(fields: [prescriptionVersionId], references: [id], onDelete: Restrict)
+  teachBackSessions     TeachBackSession[]
+  @@index([prescriptionId, revokedAt, expiresAt])
+}
+
+model TeachBackSession {
+  id             String          @id @default(cuid())
+  prescriptionId String
+  shareLinkId    String
+  status         TeachBackStatus
+  language       String
+  transcript     String          @db.Text
+  resultJson     Json
+  createdAt      DateTime        @default(now())
+  prescription   Prescription   @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+  shareLink      ShareLink       @relation(fields: [shareLinkId], references: [id], onDelete: Restrict)
+  clarificationFlags ClarificationFlag[]
+  @@index([prescriptionId, createdAt])
+}
+
+model ClarificationFlag {
+  id             String           @id @default(cuid())
+  prescriptionId String
+  sessionId      String?
+  field          String
+  approvedValue  String           @db.Text
+  patientValue   String           @db.Text
+  confidence     Float?
+  resolutionNote String?          @db.Text
+  resolvedAt     DateTime?
+  createdAt      DateTime         @default(now())
+  prescription   Prescription    @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+  session        TeachBackSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  @@index([prescriptionId, resolvedAt, createdAt])
+}
+
+model Artifact {
+  id                    String              @id @default(cuid())
+  prescriptionVersionId String
+  type                  ArtifactType
+  language              String
+  storageKey            String
+  createdAt             DateTime            @default(now())
+  version               PrescriptionVersion @relation(fields: [prescriptionVersionId], references: [id], onDelete: Restrict)
+  @@unique([prescriptionVersionId, type, language])
+}
+
+model AuditEvent {
+  id             String   @id @default(cuid())
+  actorId        String?
+  prescriptionId String?
+  action         String
+  metadata       Json     @default("{}")
+  createdAt      DateTime @default(now())
+  actor          User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  prescription   Prescription? @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+  @@index([prescriptionId, createdAt])
+  @@index([actorId, createdAt])
+}
