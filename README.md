@@ -59,7 +59,7 @@ The seed creates a synthetic clinician account using `DEMO_DOCTOR_EMAIL` and `DE
 
 ### Supabase database on Render
 
-The app uses Prisma with standard PostgreSQL, so Supabase can host the database without changing the app's Auth.js clinician login. Create a Supabase project, open **Connect**, and copy its **Session pooler** connection string (port `5432`). Use the pooler string for this long-running Render web service; do not use the Supabase API keys here.
+The app uses Prisma with standard PostgreSQL, so Supabase can host the database without changing the app's Auth.js clinician login. Create a Supabase project, open **Connect**, and copy **Session pooler** (port `5432`). For Render, the hostname must look like `aws-0-<region>.pooler.supabase.com` and the username like `postgres.<project-ref>`. Do not use the direct connection string whose hostname looks like `db.<project-ref>.supabase.co`; Render cannot reach Supabase's IPv6-only direct endpoint on its IPv4 network. Do not use the Supabase API keys here.
 
 In Render, set `DATABASE_URL` to that connection string. Then run `npm run db:setup` before starting the web service; this applies all Prisma migrations and seeds the demo clinician and sample prescription. The Prisma CLI and `tsx` seeder are dev dependencies, so explicitly include them during the build. On paid Render services, use this Build Command and set `npm run db:setup` as the **Pre-Deploy Command**:
 
