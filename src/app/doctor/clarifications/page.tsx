@@ -26,16 +26,22 @@ export default function DoctorClarificationsPage() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [unauthorized, setUnauthorized] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadFlags = useCallback(async (filter: FilterStatus) => {
     setLoading(true);
     setError(null);
+    setUnauthorized(false);
     try {
       const [filteredRes, allRes] = await Promise.all([
         fetch(`/api/clarifications?status=${filter}`),
         fetch("/api/clarifications?status=all"),
       ]);
+      if (filteredRes.status === 401 || allRes.status === 401) {
+        setUnauthorized(true);
+        return;
+      }
       if (!filteredRes.ok || !allRes.ok) {
         throw new Error("Failed to load clarification queue.");
       }
@@ -153,6 +159,18 @@ export default function DoctorClarificationsPage() {
         {toast && (
           <div className="mb-5 rounded-xl border border-green-300 bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#15803D]">
             ✓ {toast}
+          </div>
+        )}
+
+        {unauthorized && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-[#FEF3C7] px-5 py-4 text-sm font-medium text-[#1E3A5F]">
+            <span>Please sign in as a clinician to view your clarification queue.</span>
+            <Link
+              href="/login"
+              className="rounded-lg bg-[#0F766E] px-4 py-2 text-sm font-bold text-white"
+            >
+              Sign in →
+            </Link>
           </div>
         )}
 

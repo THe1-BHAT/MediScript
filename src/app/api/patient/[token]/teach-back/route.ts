@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { recordTeachBackFlags } from "@/lib/ai/clarification-store";
 import { transcribeAudio } from "@/lib/ai/stt";
 import { evaluateTeachBack } from "@/lib/ai/teach-back";
+import { db } from "@/lib/db";
 import { resolveApprovedPrescriptionByToken } from "@/lib/patient/patient-service";
 import { LanguageCodeSchema, type LanguageCode } from "@/lib/schemas";
 
@@ -15,6 +16,19 @@ export async function POST(
       return NextResponse.json(
         { error: { code: "NOT_FOUND", message: "Invalid share token." } },
         { status: 404 }
+      );
+    }
+
+    const source = await resolveApprovedPrescriptionByToken(token);
+    if (!source) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "TOKEN_EXPIRED_OR_REVOKED",
+            message: "This prescription link has expired or is no longer active.",
+          },
+        },
+        { status: 410 }
       );
     }
 
@@ -56,19 +70,6 @@ export async function POST(
       patientTranscript = body.text || "";
     }
 
-    const source = await resolveApprovedPrescriptionByToken(token);
-    if (!source) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "TOKEN_EXPIRED_OR_REVOKED",
-            message: "This prescription link has expired or is no longer active.",
-          },
-        },
-        { status: 410 }
-      );
-    }
-
     const evaluation = await evaluateTeachBack({
       approvedPrescription: source.content,
       patientTranscript,
@@ -76,9 +77,73 @@ export async function POST(
       language,
     });
 
+    if (!source.isDemo && source.prescriptionId && source.shareLinkId) {
+      const rxId = source.prescriptionId;
+      const shareId = source.shareLinkId;
+
+      const session = await db.$transaction(async (tx) => {
+        const createdSession = await tx.teachBackSession.create({
+          data: {
+            prescriptionId: rxId,
+            shareLinkId: shareId,
+            status: evaluation.status,
+            language,
+            transcript: evaluation.transcript,
+            resultJson: evaluation,
+          },
+        });
+
+        if (evaluation.requiresClinicianReview) {
+          const flagsToCreate =
+            evaluation.items.length > 0
+              ? evaluation.items.map((item) => ({
+                  prescriptionId: rxId,
+                  sessionId: createdSession.id,
+                  field: item.field,
+                  approvedValue: item.approvedInstruction,
+                  patientValue: item.patientInterpretation,
+                  confidence: item.confidence,
+                }))
+              : [
+                  {
+                    prescriptionId: rxId,
+                    sessionId: createdSession.id,
+                    field: "general",
+                    approvedValue:
+                      "Unable to assess patient teach-back automatically.",
+                    patientValue:
+                      evaluation.transcript || "(Audio unclear or silent)",
+                    confidence: null,
+                  },
+                ];
+
+          await tx.clarificationFlag.createMany({ data: flagsToCreate });
+          await tx.prescription.update({
+            where: { id: rxId },
+            data: { status: "clarification_open" },
+          });
+        }
+
+        await tx.auditEvent.create({
+          data: {
+            prescriptionId: rxId,
+            action: "teach_back_submitted",
+            metadata: { status: evaluation.status, language },
+          },
+        });
+
+        return createdSession;
+      });
+
+      return NextResponse.json({
+        sessionId: session.id,
+        ...evaluation,
+      });
+    }
+
     recordTeachBackFlags({
       prescriptionId: "rx_demo_01",
-      patientDisplayName: "Ramesh K.",
+      patientDisplayName: source.patientDisplayName,
       language,
       result: evaluation,
     });
