@@ -57,6 +57,10 @@ The Next.js application includes clinician sign-in, draft extraction, prescripti
 
 The seed creates a synthetic clinician account using `DEMO_DOCTOR_EMAIL` and `DEMO_DOCTOR_PASSWORD` (default `doctor@mediscript.local` / `Demo-MediScript-2026!`) and the synthetic approved fixture `rx_demo_01`. Change these values outside local demos. `AI_PROVIDER_MODE=mock` works without API credentials; `live` extraction requires `OPENAI_API_KEY`. Keep real patient information out of the demo and external AI provider.
 
+### Prescription email and SMS delivery
+
+The prescription review screen can send an approved prescription link by email or SMS. Configure a [Resend](https://resend.com/) API key and a verified sender in `RESEND_API_KEY` and `SHARE_EMAIL_FROM`. For SMS, configure Twilio `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER`. Phone numbers must use international format (for example, `+919876543210`). Delivery sends only the expiring patient link, never prescription details. Without provider credentials, link and QR sharing remain available; the screen reports the delivery configuration error and still displays the generated link as a fallback. Revoke links from the same prescription screen.
+
 ---
 
 ## Non-Negotiable Guardrails
